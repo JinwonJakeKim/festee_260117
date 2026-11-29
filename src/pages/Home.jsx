@@ -449,7 +449,15 @@ export default function Home() {
   const banners = useMemo(() => {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
-    const isFestivalUpcoming = (f) => !!f.end_date && new Date(f.end_date) >= todayStart;
+    // 종료되지 않았고, 개최 기간이 2개월(60일) 미만인 축제만 배너 대상
+    const isFestivalUpcoming = (f) => {
+      if (!f.end_date || new Date(f.end_date) < todayStart) return false;
+      if (f.start_date) {
+        const days = (new Date(f.end_date) - new Date(f.start_date)) / 86400000;
+        if (days >= 60) return false;
+      }
+      return true;
+    };
     const makeFestivalBanner = (festival) => ({
       type: 'festival',
       id: festival.id,

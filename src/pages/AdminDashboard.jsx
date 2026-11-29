@@ -1027,7 +1027,8 @@ export default function AdminDashboard() {
                   <p className="text-gray-400 text-xs mb-2">📊 현재 자동 표시 중 (진행/예정 인기 축제 4개)</p>
                   <div className="space-y-2">
                     {allFestivals
-                      .filter(f => f.end_date && new Date(f.end_date) >= new Date(new Date().setHours(0, 0, 0, 0)))
+                      .filter(f => f.end_date && new Date(f.end_date) >= new Date(new Date().setHours(0, 0, 0, 0)) &&
+                        !(f.start_date && (new Date(f.end_date) - new Date(f.start_date)) / 86400000 >= 60))
                       .slice(0, 4)
                       .map((f, idx) => (
                       <div key={f.id} className="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-lg p-2 opacity-70">
