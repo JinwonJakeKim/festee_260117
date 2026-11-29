@@ -447,6 +447,9 @@ export default function Home() {
   // 정렬은 위 chartFestivals 조회 시 DB Query(Festival.list)에서 이미 sortOrder 기준으로 처리됨
 
   const banners = useMemo(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const isFestivalUpcoming = (f) => !!f.end_date && new Date(f.end_date) >= todayStart;
     const makeFestivalBanner = (festival) => ({
       type: 'festival',
       id: festival.id,
@@ -465,7 +468,7 @@ export default function Home() {
       if (ad.featured_festival_ids && ad.featured_festival_ids.length > 0) {
         ad.featured_festival_ids.forEach(fid => {
           const festival = bannerFestivalMap.get(fid);
-          if (festival) featuredBanners.push(makeFestivalBanner(festival));
+          if (festival && isFestivalUpcoming(festival)) featuredBanners.push(makeFestivalBanner(festival));
         });
       }
     });
@@ -490,12 +493,13 @@ export default function Home() {
       result.push(...featuredBanners);
     }
 
-    // 광고가 없거나 지정 축제가 없으면 인기 축제 자동 배치
-    if (result.length === 0) {
-      filteredFestivals.slice(0, 3).forEach(f => result.push(makeFestivalBanner(f)));
-    } else if (activeAds.length === 0 && featuredBanners.length === 0) {
-      // 광고는 있지만 활성 광고도 없고 지정 축제도 없으면 인기 축제 추가
-      filteredFestivals.slice(0, 3).forEach(f => result.push(makeFestivalBanner(f)));
+    // 수동 지정 축제가 (종료되어) 하나도 없으면 진행/예정 중인 인기 축제 4개를 자동 배치
+    if (featuredBanners.length === 0) {
+      festivals
+        .filter(f => isFestivalUpcoming(f) && f.thumbnail_url)
+        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+        .slice(0, 4)
+        .forEach(f => result.push(makeFestivalBanner(f)));
     }
 
     return result;

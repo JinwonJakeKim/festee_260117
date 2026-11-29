@@ -951,7 +951,7 @@ export default function AdminDashboard() {
                 <h2 className="text-white font-bold text-base">홈 배너 축제 설정</h2>
               </div>
               <p className="text-gray-500 text-xs mb-3">
-                아래에서 축제를 검색·선택하면 홈 상단 배너에 해당 축제가 노출됩니다. 선택하지 않으면 인기 순으로 자동 표시됩니다.
+                아래에서 축제를 검색·선택하면 홈 상단 배너에 해당 축제가 노출됩니다. 선택하지 않거나 선택한 축제가 모두 종료되면, 아직 끝나지 않은 인기 축제 4개가 자동으로 표시됩니다. (종료된 지정 축제는 자동으로 내려갑니다)
               </p>
 
               {/* 선택된 축제 목록 */}
@@ -1024,9 +1024,12 @@ export default function AdminDashboard() {
               {/* 현재 배너에 표시 중인 축제 (자동 인기순) */}
               {featuredFestivalIds.length === 0 && (
                 <div className="mb-3">
-                  <p className="text-gray-400 text-xs mb-2">📊 현재 자동 표시 중 (인기순 상위 3개)</p>
+                  <p className="text-gray-400 text-xs mb-2">📊 현재 자동 표시 중 (진행/예정 인기 축제 4개)</p>
                   <div className="space-y-2">
-                    {allFestivals.slice(0, 3).map((f, idx) => (
+                    {allFestivals
+                      .filter(f => f.end_date && new Date(f.end_date) >= new Date(new Date().setHours(0, 0, 0, 0)))
+                      .slice(0, 4)
+                      .map((f, idx) => (
                       <div key={f.id} className="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-lg p-2 opacity-70">
                         <span className="text-gray-500 font-bold text-xs w-5 text-center">{idx + 1}</span>
                         {f.thumbnail_url && <img src={f.thumbnail_url} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />}
