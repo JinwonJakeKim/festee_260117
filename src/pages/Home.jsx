@@ -150,6 +150,8 @@ export default function Home() {
   const [hidePastFestivals, setHidePastFestivals] = useState(urlParams.get('hidePast') !== 'false');
   const [showPopularityTooltip, setShowPopularityTooltip] = useState(false);
   const [showRankerTooltip, setShowRankerTooltip] = useState(false);
+  // 페스티 랭커 영역 표시 여부 (다시 켜려면 true로 변경)
+  const SHOW_FESTEE_RANKERS = false;
   const { language, getLocalizedContent } = useLanguage();
   const t = homeTranslations[language];
 
@@ -1177,7 +1179,7 @@ export default function Home() {
           </Card>
         )}
 
-        {topUsers.length > 0 && (
+        {SHOW_FESTEE_RANKERS && topUsers.length > 0 && (
           <div className="mb-8">
             <div className="flex items-center gap-2 relative mb-4">
               <h2 className="text-white text-2xl font-bold">{t.festeeRankers}</h2>
