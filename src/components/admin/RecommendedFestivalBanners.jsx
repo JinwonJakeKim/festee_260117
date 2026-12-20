@@ -1,27 +1,47 @@
-import { useRecommendedFestivals } from '@/components/home/useRecommendedFestivals';
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { homeBannerSettingsKey, useHomeBannerSettings } from '@/components/home/useHomeBannerSettings';
+import AutomaticBannerPreview from '@/components/admin/AutomaticBannerPreview';
+import ManualFestivalBannerPicker from '@/components/admin/ManualFestivalBannerPicker';
 
 export default function RecommendedFestivalBanners() {
-  const { data: festivals = [], isPending, isError } = useRecommendedFestivals();
+  const queryClient = useQueryClient();
+  const { data: settings, isPending, isError } = useHomeBannerSettings();
+  const [draft, setDraft] = useState(null);
+  const savedMode = settings?.mode ?? 'automatic';
+  const mode = draft?.mode ?? savedMode;
+  const ids = draft?.festival_ids ?? settings?.festival_ids ?? [];
+  const save = useMutation({
+    mutationFn: values => settings?.id ? base44.entities.HomeBannerSetting.update(settings.id, values) : base44.entities.HomeBannerSetting.create(values),
+    onSuccess: async saved => {
+      queryClient.setQueryData(homeBannerSettingsKey, saved);
+      setDraft(null);
+      await queryClient.invalidateQueries({ queryKey: homeBannerSettingsKey });
+    },
+  });
+  const edit = (nextMode, nextIds) => {
+    save.reset();
+    setDraft({ mode: nextMode, festival_ids: nextIds });
+  };
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-3">
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
         <span className="bg-cyan-500 text-black text-xs font-bold px-2 py-0.5 rounded">축제</span>
-        <h2 className="text-white font-bold text-base">홈 배너 자동 추천</h2>
+        <h2 className="text-white font-bold text-base">홈 배너 축제 설정</h2>
       </div>
-      <p className="text-gray-500 text-xs mb-3">개최 중이거나 두 달 안에 시작하는 공개 축제를 인기도순으로 최대 5개 표시합니다.</p>
-      {isPending ? <p className="text-sm text-gray-400">불러오는 중…</p>
-        : isError ? <p className="text-sm text-gray-400">추천 축제를 불러오지 못했습니다.</p>
-        : festivals.length === 0 ? <p className="text-sm text-gray-400">조건에 맞는 축제가 없습니다.</p>
-        : <ol className="space-y-2">{festivals.map((festival, index) => (
-          <li key={festival.id} className="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-lg p-2">
-            <span className="w-5 text-center text-sm font-bold">{index + 1}</span>
-            {festival.thumbnail_url && <img src={festival.thumbnail_url} alt="" className="w-10 h-10 rounded object-cover shrink-0" />}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm truncate">{festival.name_ko || festival.name_original || festival.name_en}</p>
-              <p className="text-xs text-gray-500">{festival.city}, {festival.country} · 인기도 {festival.popularity || 0}</p>
-            </div>
-          </li>
-        ))}</ol>}
+      {isPending ? <p className="text-sm">설정을 불러오는 중…</p> : isError ? <p className="text-sm">배너 설정을 불러오지 못했습니다.</p> : <>
+        <p className="text-sm text-gray-400">현재 적용: {savedMode === 'manual' ? '수동 선택' : '자동 추천'}</p>
+        <div className="flex gap-2" role="group" aria-label="홈 배너 축제 선정 방식">
+          <Button type="button" variant="outline" aria-pressed={mode === 'automatic'} className={mode === 'automatic' ? 'border-cyan-400 bg-gray-800' : 'bg-gray-900'} disabled={save.isPending} onClick={() => edit('automatic', ids)}>자동 추천</Button>
+          <Button type="button" variant="outline" aria-pressed={mode === 'manual'} className={mode === 'manual' ? 'border-cyan-400 bg-gray-800' : 'bg-gray-900'} disabled={save.isPending} onClick={() => edit('manual', ids)}>수동 선택</Button>
+        </div>
+        {mode === 'automatic' ? <AutomaticBannerPreview /> : <ManualFestivalBannerPicker ids={ids} onChange={nextIds => edit('manual', nextIds)} disabled={save.isPending} />}
+        <Button type="button" disabled={!draft || save.isPending || (mode === 'manual' && ids.length === 0)} onClick={() => save.mutate(draft)} className="bg-cyan-500 hover:bg-cyan-600 text-black">{save.isPending ? '저장 중…' : '설정 저장'}</Button>
+        {save.isError && <p role="alert" className="text-sm text-red-400">저장하지 못했습니다. 다시 시도해 주세요.</p>}
+        {save.isSuccess && <p role="status" className="text-sm text-gray-400">저장되었습니다.</p>}
+      </>}
     </div>
   );
 }

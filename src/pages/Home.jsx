@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import HomeBannerCarousel from '@/components/home/HomeBannerCarousel';
-import { recommendedFestivalsKey, useRecommendedFestivals } from '@/components/home/useRecommendedFestivals';
+import { manualFestivalsKey, recommendedFestivalsKey, useManualBannerFestivals, useRecommendedFestivals } from '@/components/home/useRecommendedFestivals';
+import { homeBannerSettingsKey, useHomeBannerSettings } from '@/components/home/useHomeBannerSettings';
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
@@ -261,7 +262,11 @@ export default function Home() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const { data: recommendedFestivals = [] } = useRecommendedFestivals();
+  const { data: bannerSettings, isPending: isBannerSettingsPending } = useHomeBannerSettings();
+  const useManualBanners = bannerSettings?.mode === 'manual';
+  const { data: automaticBanners = [] } = useRecommendedFestivals(!isBannerSettingsPending && !useManualBanners);
+  const { data: manualBanners = [] } = useManualBannerFestivals(bannerSettings?.festival_ids, useManualBanners);
+  const recommendedFestivals = useManualBanners ? manualBanners : automaticBanners;
 
   const { data: myLikes = [] } = useQuery({
     queryKey: ['myLikes', user?.email],
@@ -548,9 +553,7 @@ export default function Home() {
 
   const handleRefresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['rawFestivals'] });
-    await queryClient.invalidateQueries({ queryKey: ['advertisements'] });
-    await queryClient.invalidateQueries({ queryKey: recommendedFestivalsKey });
-    await queryClient.invalidateQueries({ queryKey: ['topUsers'] });
+    await Promise.all([['advertisements'], homeBannerSettingsKey, recommendedFestivalsKey, manualFestivalsKey, ['topUsers']].map(queryKey => queryClient.invalidateQueries({ queryKey })));
   }, [queryClient]);
 
   if (isLoading) {
