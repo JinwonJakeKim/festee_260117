@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { format } from "date-fns";
+import { addMonths, format, parseISO } from "date-fns";
 import { ko } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -436,13 +436,18 @@ export default function Home() {
   const categories = ["음악", "문화", "예술", "음식", "스포츠", "지역축제", "기타"];
   const quickFilters = ["연인과", "Kpop", "불꽃놀이", "반려동물", "가족과", "겨울", "무료"];
 
+  const lowerRecommendationFestivals = useMemo(() => festivals.filter(({ start_date, end_date }) => {
+    if (!start_date || !end_date) return true;
+    return !(parseISO(end_date) >= addMonths(parseISO(start_date), 6));
+  }), [festivals]);
+
   const nearbyFestivals = useMemo(() => {
-    if (!user?.home_city || !festivals.length || !flightTimes.length) return [];
+    if (!user?.home_city || !lowerRecommendationFestivals.length || !flightTimes.length) return [];
     
     const userCountry = user?.home_country || '대한민국';
     const koreaVariations = ['대한민국', '한국', 'Korea', 'South Korea', '韩国', '대한민국(한국)'];
     
-    return festivals
+    return lowerRecommendationFestivals
       .filter(f => {
         if (koreaVariations.includes(userCountry)) {
           if (koreaVariations.some(variation => f.country === variation)) {
@@ -461,37 +466,37 @@ export default function Home() {
         return flightTime && flightTime.duration_hours <= 3;
       })
       .slice(0, 10);
-  }, [festivals, flightTimes, user?.home_city, user?.home_country]);
+  }, [lowerRecommendationFestivals, flightTimes, user?.home_city, user?.home_country]);
 
   const europeFestivals = useMemo(() => {
     const europeanCountries = ['독일', '프랑스', '영국', '스페인', '이탈리아', '네덜란드', '벨기에', '스위스', '오스트리아'];
-    return festivals
+    return lowerRecommendationFestivals
       .filter(f => europeanCountries.includes(f.country))
       .slice(0, 10);
-  }, [festivals]);
+  }, [lowerRecommendationFestivals]);
 
   const koreaPopularFestivals = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const koreaVariations = ['대한민국', '한국', 'Korea', 'South Korea'];
-    return festivals
+    return lowerRecommendationFestivals
       .filter(f => koreaVariations.includes(f.country) && f.end_date && new Date(f.end_date) >= today)
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
       .slice(0, 10);
-  }, [festivals]);
+  }, [lowerRecommendationFestivals]);
 
   const foodFestivals = useMemo(() => {
-    return festivals
+    return lowerRecommendationFestivals
       .filter(f => f.category === '음식')
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
       .slice(0, 10);
-  }, [festivals]);
+  }, [lowerRecommendationFestivals]);
 
   const winterFestivals = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const winterKeywords = ['겨울', '눈꽃', '눈축제', '얼음', '빙어', '송어', '스키', '크리스마스', '일루미네이션', '루미나리에', '점등', '윈터', '트리', 'winter', 'snow', 'ice ', 'christmas', 'illumination', 'xmas', 'lantern', '冬', '雪', '氷', 'イルミネーション', 'クリスマス', '冰', '圣诞', '灯会'];
-    return festivals
+    return lowerRecommendationFestivals
       .filter(f => {
         const name = (f.name_ko || f.name_original || f.name_en || '').toLowerCase();
         const tags = (f.tags_ko || []).join(' ');
@@ -501,16 +506,16 @@ export default function Home() {
       })
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
       .slice(0, 10);
-  }, [festivals]);
+  }, [lowerRecommendationFestivals]);
 
   const japanPopularFestivals = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    return festivals
+    return lowerRecommendationFestivals
       .filter(f => f.country === 'Japan' && f.end_date && new Date(f.end_date) >= today)
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
       .slice(0, 10);
-  }, [festivals]);
+  }, [lowerRecommendationFestivals]);
 
   const handleBannerClick = (currentBanner) => {
 
