@@ -6,6 +6,8 @@ import { updateShortsViewsTotal } from "@/functions/updateShortsViewsTotal";
 import { ArrowLeft, Plus, Star, MessageSquare, Image as ImageIcon, Edit, Trash2, Link as LinkIcon, Globe, CheckSquare, Square, X, AlertCircle, CheckCircle2, Loader2, Search, GripVertical, Zap, Flag } from "lucide-react";
 import AdminReportsTab from "@/components/admin/AdminReportsTab";
 import InquirySettingsTab from "@/components/admin/InquirySettingsTab";
+import RecommendedFestivalBanners from '@/components/admin/RecommendedFestivalBanners';
+import AdminBannerAds from '@/components/admin/AdminBannerAds';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -38,8 +40,6 @@ export default function AdminDashboard() {
   const [deletionProgress, setDeletionProgress] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAds, setSelectedAds] = useState(new Set());
-  const [festivalBannerSearch, setFestivalBannerSearch] = useState("");
-  const [featuredFestivalIds, setFeaturedFestivalIds] = useState([]);
   const [isUpdatingShortsViews, setIsUpdatingShortsViews] = useState(false);
   const [shortsViewsResult, setShortsViewsResult] = useState(null);
 
@@ -79,37 +79,7 @@ export default function AdminDashboard() {
     initialData: [],
   });
 
-  const { data: allFestivals = [] } = useQuery({
-    queryKey: ['allFestivalsForBanner'],
-    queryFn: () => base44.entities.Festival.list('-likes_count', 200),
-  });
 
-  // 저장된 featured_festival_ids 로드 (첫 번째 광고 또는 별도 설정에서)
-  useEffect(() => {
-    if (advertisements.length > 0 && featuredFestivalIds.length === 0) {
-      // 모든 광고에서 featured_festival_ids 합산 (중복 제거)
-      const ids = [];
-      advertisements.forEach(ad => {
-        (ad.featured_festival_ids || []).forEach(id => {
-          if (!ids.includes(id)) ids.push(id);
-        });
-      });
-      if (ids.length > 0) setFeaturedFestivalIds(ids);
-    }
-  }, [advertisements]);
-
-  const saveFeaturedFestivalsMutation = useMutation({
-    mutationFn: async (ids) => {
-      // 모든 광고의 featured_festival_ids를 동일하게 업데이트 (첫 광고에만 저장)
-      if (advertisements.length > 0) {
-        await base44.entities.Advertisement.update(advertisements[0].id, { featured_festival_ids: ids });
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['advertisements'] });
-      alert('배너 축제 설정이 저장되었습니다');
-    },
-  });
 
   const { data: apiUsageLogs } = useQuery({
     queryKey: ['apiUsageLogs'],
@@ -944,212 +914,21 @@ export default function AdminDashboard() {
           {/* 배너 관리 탭 */}
           <TabsContent value="ads" className="mt-4 space-y-6">
 
-            {/* ── 섹션 1: 축제 배너 관리 ── */}
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="bg-cyan-500 text-black text-xs font-bold px-2 py-0.5 rounded">축제</span>
-                <h2 className="text-white font-bold text-base">홈 배너 축제 설정</h2>
-              </div>
-              <p className="text-gray-500 text-xs mb-3">
-                아래에서 축제를 검색·선택하면 홈 상단 배너에 해당 축제가 노출됩니다. 선택하지 않거나 선택한 축제가 모두 종료되면, 아직 끝나지 않은 인기 축제 4개가 자동으로 표시됩니다. (종료된 지정 축제는 자동으로 내려갑니다)
-              </p>
-
-              {/* 선택된 축제 목록 */}
-              {featuredFestivalIds.length > 0 && (
-                <div className="mb-3 space-y-2">
-                  <p className="text-cyan-400 text-sm font-medium">선택된 축제 ({featuredFestivalIds.length}개)</p>
-                  {featuredFestivalIds.map((fid, idx) => {
-                    const f = allFestivals.find(f => f.id === fid) || festivals.find(f => f.id === fid);
-                    if (!f) return null;
-                    return (
-                      <div key={fid} className="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-lg p-2">
-                        <span className="text-cyan-400 font-bold text-xs w-5 text-center">{idx + 1}</span>
-                        {f.thumbnail_url && (
-                          <img src={f.thumbnail_url} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-white text-sm font-medium truncate">{f.name_ko || f.name_original}</p>
-                          <p className="text-gray-400 text-xs">{f.city}, {f.country}</p>
-                        </div>
-                        <button
-                          onClick={() => setFeaturedFestivalIds(prev => prev.filter(id => id !== fid))}
-                          className="flex-shrink-0 w-7 h-7 rounded-full bg-red-900/40 hover:bg-red-500/40 flex items-center justify-center transition-colors"
-                        >
-                          <X className="w-3 h-3 text-red-400" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* 축제 검색 */}
-              <div className="mb-2">
-                <input
-                  value={festivalBannerSearch}
-                  onChange={(e) => setFestivalBannerSearch(e.target.value)}
-                  className="w-full bg-gray-900 border border-gray-700 text-white rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-cyan-400"
-                  placeholder="축제 이름, 도시, 국가로 검색..."
-                />
-              </div>
-              {festivalBannerSearch && (
-                <div className="max-h-56 overflow-y-auto border border-gray-700 rounded-lg divide-y divide-gray-800 mb-3">
-                  {allFestivals.filter(f => {
-                    const q = festivalBannerSearch.toLowerCase();
-                    return (f.name_ko || f.name_original || '').toLowerCase().includes(q) ||
-                      (f.city || '').toLowerCase().includes(q) ||
-                      (f.country || '').toLowerCase().includes(q);
-                  }).slice(0, 15).map(f => {
-                    const already = featuredFestivalIds.includes(f.id);
-                    return (
-                      <div
-                        key={f.id}
-                        onClick={() => {
-                          if (already) return;
-                          setFeaturedFestivalIds(prev => [...prev, f.id]);
-                        }}
-                        className={`flex items-center gap-3 p-2 cursor-pointer transition-colors ${already ? 'opacity-50 cursor-default' : 'hover:bg-gray-800'}`}
-                      >
-                        {f.thumbnail_url && <img src={f.thumbnail_url} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-white text-sm truncate">{f.name_ko || f.name_original}</p>
-                          <p className="text-gray-400 text-xs">{f.city}, {f.country}</p>
-                        </div>
-                        {already ? <span className="text-cyan-400 text-xs">추가됨</span> : <Plus className="w-4 h-4 text-gray-400" />}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {/* 현재 배너에 표시 중인 축제 (자동 인기순) */}
-              {featuredFestivalIds.length === 0 && (
-                <div className="mb-3">
-                  <p className="text-gray-400 text-xs mb-2">📊 현재 자동 표시 중 (진행/예정 인기 축제 4개)</p>
-                  <div className="space-y-2">
-                    {allFestivals
-                      .filter(f => f.end_date && new Date(f.end_date) >= new Date(new Date().setHours(0, 0, 0, 0)) &&
-                        !(f.start_date && (new Date(f.end_date) - new Date(f.start_date)) / 86400000 >= 60))
-                      .slice(0, 4)
-                      .map((f, idx) => (
-                      <div key={f.id} className="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-lg p-2 opacity-70">
-                        <span className="text-gray-500 font-bold text-xs w-5 text-center">{idx + 1}</span>
-                        {f.thumbnail_url && <img src={f.thumbnail_url} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-gray-300 text-sm truncate">{f.name_ko || f.name_original}</p>
-                          <p className="text-gray-500 text-xs">{f.city}, {f.country} · ❤️ {f.likes_count || 0}</p>
-                        </div>
-                        <span className="text-gray-600 text-xs">자동</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <Button
-                onClick={() => saveFeaturedFestivalsMutation.mutate(featuredFestivalIds)}
-                disabled={saveFeaturedFestivalsMutation.isPending || advertisements.length === 0}
-                className="w-full bg-cyan-500 hover:bg-cyan-600 text-black font-bold"
-              >
-                {saveFeaturedFestivalsMutation.isPending ? '저장 중...' : '배너 축제 저장'}
-              </Button>
-              {advertisements.length === 0 && (
-                <p className="text-yellow-400 text-xs mt-2 text-center">광고를 먼저 하나 추가해야 축제 설정을 저장할 수 있습니다.</p>
-              )}
-            </div>
+            <RecommendedFestivalBanners />
 
             {/* 구분선 */}
             <div className="border-t border-gray-800" />
 
-            {/* ── 섹션 2: 상업광고 관리 ── */}
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="bg-purple-500 text-white text-xs font-bold px-2 py-0.5 rounded">상업광고</span>
-                <h2 className="text-white font-bold text-base">광고 관리</h2>
-              </div>
-
-              <Button
-                onClick={() => navigate(createPageUrl('AdminAdForm'))}
-                className="w-full mb-4 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
-              >
-                <Plus className="w-5 h-5 mr-2" />
-                새 광고 추가
-              </Button>
-
-              {/* 광고 선택 컨트롤 */}
-              {advertisements.length > 0 && (
-                <Card className="bg-gray-900 border-gray-800 p-4 mb-4">
-                  <div className="flex items-center justify-between">
-                    <button
-                      onClick={handleSelectAllAds}
-                      className="flex items-center gap-2 text-white hover:text-cyan-400 transition-colors"
-                    >
-                      {selectedAds.size === advertisements.length ? (
-                        <CheckSquare className="w-5 h-5 text-cyan-400" />
-                      ) : (
-                        <Square className="w-5 h-5" />
-                      )}
-                      <span className="font-medium">
-                        {selectedAds.size === advertisements.length ? '전체 해제' : '전체 선택'}
-                      </span>
-                    </button>
-                    {selectedAds.size > 0 && (
-                      <div className="flex items-center gap-3">
-                        <span className="text-cyan-400 text-sm">{selectedAds.size}개 선택됨</span>
-                        <Button onClick={handleDeleteSelectedAds} className="bg-red-500 hover:bg-red-600 text-white" size="sm">
-                          <Trash2 className="w-4 h-4 mr-1" />
-                          선택 삭제
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              )}
-
-              <div className="space-y-3">
-                {advertisements.map((ad) => {
-                  const isAdSelected = selectedAds.has(ad.id);
-                  return (
-                    <Card key={ad.id} className={`border p-4 transition-all ${isAdSelected ? 'bg-purple-900/20 border-purple-400' : 'bg-gray-900 border-gray-800'}`}>
-                      <div className="flex items-center gap-3">
-                        <button onClick={() => handleSelectAd(ad.id)} className="flex-shrink-0">
-                          {isAdSelected ? (
-                            <CheckSquare className="w-6 h-6 text-purple-400" />
-                          ) : (
-                            <Square className="w-6 h-6 text-gray-600 hover:text-gray-400" />
-                          )}
-                        </button>
-                        <img src={ad.image_url} alt={ad.name} className="w-20 h-20 rounded-lg object-cover" />
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="bg-purple-500 text-white text-xs font-bold px-1.5 py-0.5 rounded">상업광고</span>
-                            <h3 className="text-white font-bold">{ad.name}</h3>
-                          </div>
-                          <p className="text-gray-400 text-sm mb-1">{ad.type}</p>
-                          <Badge variant="outline" className={ad.is_active ? 'text-green-400 border-green-400' : 'text-gray-400 border-gray-700'}>
-                            {ad.is_active ? '활성' : '비활성'}
-                          </Badge>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          <Button variant="outline" size="sm" onClick={() => navigate(createPageUrl(`AdminAdForm?id=${ad.id}`))} className="border-gray-700 text-cyan-400">
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => deleteAdMutation.mutate(ad.id)} className="border-gray-700 text-red-400">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })}
-
-                {advertisements.length === 0 && (
-                  <Card className="bg-gray-900 border-gray-800 p-12 text-center">
-                    <ImageIcon className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-                    <p className="text-gray-500">광고가 없습니다</p>
-                  </Card>
-                )}
-              </div>
-            </div>
+            <AdminBannerAds
+              advertisements={advertisements}
+              selectedAds={selectedAds}
+              onAdd={() => navigate(createPageUrl('AdminAdForm'))}
+              onEdit={id => navigate(createPageUrl(`AdminAdForm?id=${id}`))}
+              onSelect={handleSelectAd}
+              onSelectAll={handleSelectAllAds}
+              onDelete={id => deleteAdMutation.mutate(id)}
+              onDeleteSelected={handleDeleteSelectedAds}
+            />
           </TabsContent>
 
           {/* API 관리 탭 */}

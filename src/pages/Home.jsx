@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import HomeBannerCarousel from '@/components/home/HomeBannerCarousel';
+import { recommendedFestivalsKey, useRecommendedFestivals } from '@/components/home/useRecommendedFestivals';
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Heart, Star, Plane, Globe, Tag, Send, Play, Calendar, X, AlertCircle, ArrowUpDown, Info } from "lucide-react";
+import { Heart, Star, Plane, Globe, Tag, Send, Calendar, X, AlertCircle, ArrowUpDown, Info } from "lucide-react";
 import { useLanguage } from "@/lib/useLanguage";
 import { homeTranslations } from "@/lib/homeTranslations";
 import { Button } from "@/components/ui/button";
@@ -121,7 +123,6 @@ export default function Home() {
   const toggleCategory = (category) => setSelectedCategories(prev => prev.includes(category) ? prev.filter(c => c !== category) : [...prev, category]);
   const [countryFilter, setCountryFilter] = useState(urlParams.get('country') || "all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [bannerIndex, setBannerIndex] = useState(0);
   const [dateRange, setDateRange] = useState(() => {
     const fromParam = urlParams.get('dateFrom');
     const toParam = urlParams.get('dateTo');
@@ -136,10 +137,7 @@ export default function Home() {
     const tagsParam = urlParams.get('tags');
     return tagsParam ? tagsParam.split(',') : [];
   });
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
+
   const [showFeedbackCard, setShowFeedbackCard] = useState(true);
   const [sortOrder, setSortOrder] = useState("popularity"); // popularity | likes | date
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -263,38 +261,7 @@ export default function Home() {
     staleTime: 1000 * 60 * 5,
   });
 
-  // 배너에 지정된 축제 ID 목록 (인기도순 500위 밖의 축제도 조회하기 위함)
-  const featuredFestivalIds = useMemo(() => {
-    const ids = [];
-    advertisements.forEach(ad => {
-      if (ad.featured_festival_ids) {
-        ad.featured_festival_ids.forEach(fid => ids.push(fid));
-      }
-    });
-    return [...new Set(ids)];
-  }, [advertisements]);
-
-  // 배너 지정 축제를 ID로 직접 조회 (rawFestivals 500위 제한과 무관)
-  const { data: featuredFestivals = [] } = useQuery({
-    queryKey: ['featuredFestivals', featuredFestivalIds],
-    queryFn: async () => {
-      if (featuredFestivalIds.length === 0) return [];
-      const results = await Promise.all(
-        featuredFestivalIds.map(id => base44.entities.Festival.get(id).catch(() => null))
-      );
-      return results.filter(Boolean);
-    },
-    enabled: featuredFestivalIds.length > 0,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  // 배너 조회용 축제 맵 (rawFestivals + featuredFestivals 병합)
-  const bannerFestivalMap = useMemo(() => {
-    const map = new Map();
-    rawFestivals?.forEach(f => map.set(f.id, f));
-    featuredFestivals.forEach(f => map.set(f.id, f));
-    return map;
-  }, [rawFestivals, featuredFestivals]);
+  const { data: recommendedFestivals = [] } = useRecommendedFestivals();
 
   const { data: myLikes = [] } = useQuery({
     queryKey: ['myLikes', user?.email],
@@ -448,72 +415,23 @@ export default function Home() {
   });
   // 정렬은 위 chartFestivals 조회 시 DB Query(Festival.list)에서 이미 sortOrder 기준으로 처리됨
 
-  const banners = useMemo(() => {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    // 종료되지 않았고, 개최 기간이 2개월(60일) 미만인 축제만 배너 대상
-    const isFestivalUpcoming = (f) => {
-      if (!f.end_date || new Date(f.end_date) < todayStart) return false;
-      if (f.start_date) {
-        const days = (new Date(f.end_date) - new Date(f.start_date)) / 86400000;
-        if (days >= 60) return false;
-      }
-      return true;
-    };
-    const makeFestivalBanner = (festival) => ({
+  const bannerFallback = 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800';
+  const banners = [
+    ...advertisements.filter(ad => ad.is_active === true).map(ad => ({
+      type: 'ad',
+      name: ad.name || 'Advertisement',
+      image: ad.image_url || bannerFallback,
+      videoUrl: ad.video_url,
+      link: ad.link_url,
+    })),
+    ...recommendedFestivals.map(festival => ({
       type: 'festival',
       id: festival.id,
       name: getLocalizedContent(festival, 'name'),
-      image: festival.thumbnail_url || 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800',
-      date: festival.start_date && festival.end_date
-        ? `${safeFormatDate(festival.start_date, 'M월 d일')}-${safeFormatDate(festival.end_date, 'M월 d일')}`
-        : '날짜 미정',
-    });
-
-    const result = [];
-
-    // 배너 축제: 모든 광고에서 지정된 축제를 먼저 수집 (활성화 여부 무관)
-    const featuredBanners = [];
-    advertisements.forEach(ad => {
-      if (ad.featured_festival_ids && ad.featured_festival_ids.length > 0) {
-        ad.featured_festival_ids.forEach(fid => {
-          const festival = bannerFestivalMap.get(fid);
-          if (festival && isFestivalUpcoming(festival)) featuredBanners.push(makeFestivalBanner(festival));
-        });
-      }
-    });
-
-    // 활성화된 상업 광고만 배너로 표시
-    const activeAds = advertisements.filter(ad => ad.is_active === true);
-
-    if (featuredBanners.length > 0 && activeAds.length === 0) {
-      // 배너 축제만 있고 활성 광고가 없으면 축제 배너만 표시
-      result.push(...featuredBanners);
-    } else {
-      // 활성 광고 + 배너 축제 순서대로 배치
-      activeAds.forEach(ad => {
-        result.push({
-          type: 'ad',
-          name: ad.name || 'Advertisement',
-          image: ad.image_url || 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800',
-          videoUrl: ad.video_url,
-          link: ad.link_url,
-        });
-      });
-      result.push(...featuredBanners);
-    }
-
-    // 수동 지정 축제가 (종료되어) 하나도 없으면 진행/예정 중인 인기 축제 4개를 자동 배치
-    if (featuredBanners.length === 0) {
-      festivals
-        .filter(f => isFestivalUpcoming(f) && f.thumbnail_url)
-        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-        .slice(0, 4)
-        .forEach(f => result.push(makeFestivalBanner(f)));
-    }
-
-    return result;
-  }, [filteredFestivals, festivals, rawFestivals, bannerFestivalMap, advertisements, getLocalizedContent]);
+      image: festival.thumbnail_url || bannerFallback,
+      date: `${safeFormatDate(festival.start_date, 'M월 d일')}-${safeFormatDate(festival.end_date, 'M월 d일')}`,
+    })),
+  ];
 
   const countries = useMemo(() => {
     const map = new Map();
@@ -604,88 +522,7 @@ export default function Home() {
       .slice(0, 10);
   }, [festivals]);
 
-  const handleTouchStart = (e) => {
-    setTouchStart(e.targetTouches[0].clientX);
-    setTouchEnd(e.targetTouches[0].clientX);
-    setIsDragging(true);
-    setDragOffset(0);
-  };
-
-  const handleTouchMove = (e) => {
-    const currentX = e.targetTouches[0].clientX;
-    setTouchEnd(currentX);
-    setDragOffset(currentX - touchStart);
-  };
-
-  const handleTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    
-    const distance = touchStart - touchEnd;
-    const minSwipeDistance = 40;
-
-    if (distance > minSwipeDistance) {
-      setBannerIndex((prev) => prev + 1);
-    } else if (distance < -minSwipeDistance) {
-      setBannerIndex((prev) => prev - 1);
-    }
-
-    setTouchStart(0);
-    setTouchEnd(0);
-    setDragOffset(0);
-    setIsDragging(false);
-  };
-
-  // 무한 루프를 위해 앞뒤에 복제 배너 포함한 확장 배열
-  const loopedBanners = banners.length > 0
-    ? [banners[banners.length - 1], ...banners, banners[0]]
-    : [];
-
-  // 경계에서 무한 루프 처리: transition 없이 반대쪽으로 점프
-  const [isJumping, setIsJumping] = useState(false);
-  const bannerContainerRef = useRef(null);
-  const [bannerContainerWidth, setBannerContainerWidth] = useState(Math.min(window.innerWidth, 640));
-
-  useEffect(() => {
-    const updateWidth = () => {
-      if (bannerContainerRef.current) {
-        setBannerContainerWidth(bannerContainerRef.current.offsetWidth);
-      }
-    };
-    // 렌더 직후 측정
-    const raf = requestAnimationFrame(updateWidth);
-    window.addEventListener('resize', updateWidth);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', updateWidth);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isJumping) return;
-    if (banners.length === 0) return;
-
-    // bannerIndex가 -1이면 마지막으로, length이면 첫번째로 점프
-    if (bannerIndex === -1) {
-      const timer = setTimeout(() => {
-        setIsJumping(true);
-        setBannerIndex(banners.length - 1);
-        setTimeout(() => setIsJumping(false), 50);
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-    if (bannerIndex === banners.length) {
-      const timer = setTimeout(() => {
-        setIsJumping(true);
-        setBannerIndex(0);
-        setTimeout(() => setIsJumping(false), 50);
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-  }, [bannerIndex, banners.length, isJumping]);
-
-  const handleBannerClick = () => {
-    const currentBanner = banners[bannerIndex];
-    if (!currentBanner) return;
+  const handleBannerClick = (currentBanner) => {
 
     if (currentBanner.type === 'festival') {
       navigate(createPageUrl(`FestivalDetail?id=${currentBanner.id}`));
@@ -703,13 +540,7 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    if (banners.length === 0 || isDragging) return;
-    const timer = setInterval(() => {
-      setBannerIndex((prev) => prev + 1);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [banners.length, isDragging]);
+
 
   const handleLoginRedirect = () => {
     base44.auth.redirectToLogin(window.location.pathname);
@@ -718,6 +549,7 @@ export default function Home() {
   const handleRefresh = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['rawFestivals'] });
     await queryClient.invalidateQueries({ queryKey: ['advertisements'] });
+    await queryClient.invalidateQueries({ queryKey: recommendedFestivalsKey });
     await queryClient.invalidateQueries({ queryKey: ['topUsers'] });
   }, [queryClient]);
 
@@ -841,112 +673,7 @@ export default function Home() {
       </AnimatePresence>
 
       {banners.length > 0 && (
-        <div className="max-w-screen-sm mx-auto py-4" style={{ backgroundColor: '#000' }}>
-          {/* 캐러셀 트랙 */}
-          <div
-            ref={bannerContainerRef}
-            className="relative overflow-hidden"
-            style={{ height: '208px', backgroundColor: '#000' }}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-          >
-            <div
-              className={`flex ${isDragging || isJumping ? '' : 'transition-transform duration-300 ease-out'}`}
-              style={{
-                height: '208px',
-                backgroundColor: '#000',
-                transform: `translateX(calc(-${bannerIndex + 1} * ${bannerContainerWidth * 0.84}px + ${(bannerContainerWidth - bannerContainerWidth * 0.84) / 2}px + ${dragOffset}px))`,
-              }}
-            >
-              {loopedBanners.map((banner, idx) => {
-                const isCenter = idx === bannerIndex + 1;
-                return (
-                  <div
-                    key={idx}
-                    className="flex-shrink-0"
-                    style={{ width: `${bannerContainerWidth * 0.84}px`, height: '208px', padding: '0 8px', backgroundColor: '#000' }}
-                    onClick={() => {
-                      if (isCenter) {
-                        handleBannerClick();
-                      } else if (idx < bannerIndex + 1) {
-                        setBannerIndex((prev) => prev - 1);
-                      } else {
-                        setBannerIndex((prev) => prev + 1);
-                      }
-                    }}
-                  >
-                    <div
-                      style={{
-                        backgroundColor: '#000',
-                        transform: isCenter ? 'scale(1)' : 'scale(0.95)',
-                        transition: 'transform 300ms',
-                      }}
-                      className="relative w-full h-full rounded-2xl overflow-hidden cursor-pointer"
-                    >
-                      <img
-                        src={banner.image}
-                        alt={banner.name}
-                        className="w-full h-full object-cover"
-                        style={{ backgroundColor: '#000', display: 'block' }}
-                      />
-                      {/* 반투명 오버레이 레이어 */}
-                      {!isCenter && (
-                        <div 
-                          className="absolute inset-0 bg-black/50 z-10 pointer-events-none transition-opacity duration-300" 
-                        />
-                      )}
-
-                      {isCenter && banner.type === 'ad' && banner.videoUrl && (
-                        <div className="absolute bottom-4 right-4">
-                          <div className="w-12 h-12 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-all shadow-lg">
-                            <Play className="w-6 h-6 text-red-600 ml-0.5" fill="currentColor" />
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
-                        {banner.type === 'festival' ? (
-                          <>
-                            <p className="text-white text-base font-bold mb-1 drop-shadow-lg">
-                              {banner.name}
-                            </p>
-                            <p className="text-gray-200 text-xs drop-shadow">
-                              {banner.date}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <Badge className="bg-yellow-500 text-black font-bold mb-2">AD</Badge>
-                            <p className="text-white text-xl font-bold mb-1 drop-shadow-lg">
-                              {banner.name}
-                            </p>
-                            <p className="text-gray-200 text-sm drop-shadow">
-                              {banner.videoUrl ? t.adClickToWatch : 'Click to learn more'}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 인디케이터 */}
-          <div className="flex justify-center gap-2 mt-3">
-            {banners.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setBannerIndex(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  idx === bannerIndex ? 'bg-cyan-400 w-4' : 'bg-gray-600 w-2'
-                }`}
-              />
-            ))}
-          </div>
-        </div>
+        <HomeBannerCarousel banners={banners} onBannerClick={handleBannerClick} adClickToWatch={t.adClickToWatch} />
       )}
 
       <div className="max-w-screen-sm md:max-w-5xl mx-auto px-4 pt-4">
