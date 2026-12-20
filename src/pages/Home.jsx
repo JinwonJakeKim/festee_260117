@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Heart, Star, Plane, Globe, Tag, Send, Calendar, X, AlertCircle, ArrowUpDown, Info } from "lucide-react";
+import { Heart, Star, Plane, Globe, Tag, Send, Calendar, X, ArrowUpDown, Info } from "lucide-react";
 import { useLanguage } from "@/lib/useLanguage";
 import { homeTranslations } from "@/lib/homeTranslations";
 import { Button } from "@/components/ui/button";
@@ -145,7 +145,6 @@ export default function Home() {
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [searchPlaceholder, setSearchPlaceholder] = useState("");
-  const [showBetaBanner, setShowBetaBanner] = useState(true);
   const [hidePastFestivals, setHidePastFestivals] = useState(urlParams.get('hidePast') !== 'false');
   const [showPopularityTooltip, setShowPopularityTooltip] = useState(false);
   const [showRankerTooltip, setShowRankerTooltip] = useState(false);
@@ -194,20 +193,6 @@ export default function Home() {
     const randomPlaceholder = placeholders[Math.floor(Math.random() * placeholders.length)];
     setSearchPlaceholder(randomPlaceholder);
   }, [language]);
-
-  // 베타 배너 sessionStorage 체크 (세션 단위로만 저장)
-  useEffect(() => {
-    const betaBannerDismissed = sessionStorage.getItem('betaBannerDismissed');
-    if (betaBannerDismissed === 'true') {
-      setShowBetaBanner(false);
-    }
-  }, []);
-
-  const handleCloseBetaBanner = () => {
-    setShowBetaBanner(false);
-    // sessionStorage 사용: 브라우저 탭을 닫으면 다시 초기화됨
-    sessionStorage.setItem('betaBannerDismissed', 'true');
-  };
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -642,38 +627,6 @@ export default function Home() {
           </div>
         </div>
       </div>
-
-      <AnimatePresence>
-        {showBetaBanner && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="sticky top-[73px] z-40 bg-gradient-to-r from-cyan-900/80 to-purple-900/80 backdrop-blur-sm border-b border-cyan-400/30"
-          >
-            <div className="px-4 py-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <AlertCircle className="w-4 h-4 text-cyan-400 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-white text-sm font-medium truncate">
-                    {t.betaBanner}
-                  </p>
-                  <p className="text-cyan-300 text-xs truncate">
-                    {t.betaBannerSub}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={handleCloseBetaBanner}
-                className="w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors flex-shrink-0 ml-2"
-                aria-label="배너 닫기"
-              >
-                <X className="w-4 h-4 text-gray-300" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {banners.length > 0 && (
         <HomeBannerCarousel banners={banners} onBannerClick={handleBannerClick} adClickToWatch={t.adClickToWatch} />
