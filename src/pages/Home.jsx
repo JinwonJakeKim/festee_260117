@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { addMonths, format, parseISO } from "date-fns";
+import { format } from "date-fns";
+import { isRecommendationDurationAllowed } from '@/components/home/recommendationDuration';
 import { ko } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -436,10 +437,7 @@ export default function Home() {
   const categories = ["음악", "문화", "예술", "음식", "스포츠", "지역축제", "기타"];
   const quickFilters = ["연인과", "Kpop", "불꽃놀이", "반려동물", "가족과", "겨울", "무료"];
 
-  const lowerRecommendationFestivals = useMemo(() => festivals.filter(({ start_date, end_date }) => {
-    if (!start_date || !end_date) return true;
-    return !(parseISO(end_date) >= addMonths(parseISO(start_date), 6));
-  }), [festivals]);
+  const lowerRecommendationFestivals = useMemo(() => festivals.filter(isRecommendationDurationAllowed), [festivals]);
 
   const nearbyFestivals = useMemo(() => {
     if (!user?.home_city || !lowerRecommendationFestivals.length || !flightTimes.length) return [];

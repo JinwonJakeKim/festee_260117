@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { base44 } from '@/api/base44Client';
-import { bannerLimit, eligibleBannerFestivals, useManualBannerFestivals } from '@/components/home/useRecommendedFestivals';
+import { bannerLimit, findBannerCandidates, useManualBannerFestivals } from '@/components/home/useRecommendedFestivals';
 
 const labelFor = festival => festival.name_ko || festival.name_original || festival.name_en || festival.name_jp;
 
@@ -20,15 +19,14 @@ export default function ManualFestivalBannerPicker({ ids, onChange, disabled }) 
     enabled: Boolean(term) && ids.length < bannerLimit,
     queryFn: async () => {
       const regex = { $regex: term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
-      const { items } = await base44.entities.Festival.filter({ ...eligibleBannerFestivals(), id: { $nin: ids },
+      return findBannerCandidates({ id: { $nin: ids },
         $or: ['name_ko', 'name_original', 'name_en', 'name_jp', 'city', 'city_ko', 'country', 'country_ko'].map(field => ({ [field]: regex })),
-      }, { sort: '-popularity', limit: 15 });
-      return items;
+      }, 15);
     },
   });
   return (
     <div className="space-y-2">
-      <p className="text-sm text-gray-400">선택한 순서로 최대 5개 표시합니다. 종료되거나 공개 대상이 아닌 축제는 표시되지 않습니다.</p>
+      <p className="text-sm text-gray-400">선택한 순서로 최대 5개 표시합니다. 종료됐거나 비공개이거나 개최 기간이 6개월 이상인 축제는 표시되지 않습니다.</p>
       <ol className="space-y-1">{ids.map((id, index) => {
         const festival = selected.find(item => item.id === id);
         return <li key={id} className="flex items-center justify-between gap-3 border border-gray-800 rounded-lg p-2"><span className="text-sm">{index + 1}. {festival ? labelFor(festival) : loadingSelected ? '불러오는 중…' : selectedError ? '축제 정보를 불러오지 못했습니다.' : '현재 노출 조건에 맞지 않는 축제'}</span><Button type="button" variant="ghost" className="text-red-400" disabled={disabled} onClick={() => onChange(ids.filter(item => item !== id))}>제거</Button></li>;
