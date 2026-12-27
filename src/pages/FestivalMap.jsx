@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Calendar, Heart } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { geocodePlace } from "@/functions/geocodePlace";
 import { createPageUrl } from "@/utils";
 import { format } from "date-fns";
@@ -15,6 +15,7 @@ import DateRangeBottomSheet from "@/components/DateRangeBottomSheet";
 import { useLanguage } from "@/lib/useLanguage";
 import { mapTranslations } from "@/lib/mapTranslations";
 import CategoryMultiSelect from "@/components/CategoryMultiSelect";
+import useFestivalMapFilters from "@/components/map/useFestivalMapFilters";
 
 const FESTIVAL_MARKER_ICON = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAiIGhlaWdodD0iNDUiIHZpZXdCb3g9IjAgMCAzMCA0NSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cGF0aCBkPSJNMTUgMEMxMC4xIDAgNiA0LjEgNiA5YzAgNS4yIDkgMjAgOSAyMHM5LTE0LjggOS0yMGMwLTQuOS00LjEtOS05LTl6bTAgMTJjLTEuNyAwLTMtMS4zLTMtM3MxLjMtMyAzLTMgMyAxLjMgMyAzLTEuMyAzLTMgM3oiIGZpbGw9IiNFRjQ0NDQiLz4KPC9zdmc+';
 
@@ -140,18 +141,20 @@ const calculateInfoScore = (festival) => {
 };
 
 export default function FestivalMap() {
-  const navigate = useNavigate();
   const { language } = useLanguage();
   const t = mapTranslations[language] || mapTranslations.ko;
-  const [searchQuery, setSearchQuery] = useState("");
+  const { searchQuery, selectedCategories, dateRange, searchPosition, updateFilters } = useFestivalMapFilters();
   const [isSearching, setIsSearching] = useState(false);
-  const [mapMoveRequest, setMapMoveRequest] = useState(null);
+  const [mapMoveRequest, setMapMoveRequest] = useState(() => searchPosition ? { center: searchPosition, zoom: DEFAULT_ZOOM } : null);
+  const hasSearchPosition = useRef(Boolean(searchPosition));
   const [userLocation, setUserLocation] = useState(null);
   const [selectedFestival, setSelectedFestival] = useState(null);
   const [selectedUserMarker, setSelectedUserMarker] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState([]);
-  const toggleCategory = (category) => setSelectedCategories(prev => prev.includes(category) ? prev.filter(c => c !== category) : [...prev, category]);
-  const [dateRange, setDateRange] = useState({ from: null, to: null });
+  const toggleCategory = (category) => updateFilters({
+    selectedCategories: selectedCategories.includes(category)
+      ? selectedCategories.filter(c => c !== category)
+      : [...selectedCategories, category],
+  });
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
   useEffect(() => {
@@ -199,7 +202,7 @@ export default function FestivalMap() {
   const isLocatingRef = useRef(false);
 
   // 현재 위치 요청: 고정밀 우선 요청 → TIMEOUT/POSITION_UNAVAILABLE 시 저정밀 fallback
-  const requestUserLocation = React.useCallback(() => {
+  const requestUserLocation = React.useCallback((recenter = true) => {
     if (!navigator.geolocation) return;
     if (isLocatingRef.current) return; // 중복 요청 방지
     isLocatingRef.current = true;
@@ -207,7 +210,9 @@ export default function FestivalMap() {
     const onSuccess = (position) => {
       const { latitude, longitude } = position.coords;
       setUserLocation([latitude, longitude]);
-      setMapMoveRequest({ center: [latitude, longitude], zoom: 13 });
+      if (recenter || !hasSearchPosition.current) {
+        setMapMoveRequest({ center: [latitude, longitude], zoom: 13 });
+      }
       isLocatingRef.current = false;
     };
 
@@ -237,7 +242,7 @@ export default function FestivalMap() {
   }, [t.locationError]);
 
   React.useEffect(() => {
-    requestUserLocation();
+    requestUserLocation(false);
   }, [requestUserLocation]);
 
   const handleSearch = async () => {
@@ -246,7 +251,10 @@ export default function FestivalMap() {
     try {
       const result = await geocodePlace({ query: searchQuery });
       if (result?.data?.success) {
-        setMapMoveRequest({ center: [result.data.latitude, result.data.longitude], zoom: null });
+        const center = [result.data.latitude, result.data.longitude];
+        hasSearchPosition.current = true;
+        setMapMoveRequest({ center, zoom: null });
+        updateFilters({ searchPosition: center });
       } else {
         alert(t.searchError);
       }
@@ -264,7 +272,7 @@ export default function FestivalMap() {
           <div className="relative flex-1">
             <Input
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => updateFilters({ searchQuery: e.target.value })}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
               placeholder={t.searchPlaceholder}
               className="festival-map-search-input w-full bg-gray-900 border-gray-800 text-white placeholder:text-gray-500 rounded-xl"
@@ -301,7 +309,7 @@ export default function FestivalMap() {
             isOpen={isDatePickerOpen}
             onClose={() => setIsDatePickerOpen(false)}
             dateRange={dateRange}
-            onApply={(range) => setDateRange(range)}
+            onApply={(range) => updateFilters({ dateRange: range })}
           />
         </div>
       </div>
@@ -411,7 +419,7 @@ export default function FestivalMap() {
                 </InfoWindow>
               )}
 
-              <LocateButton onLocate={requestUserLocation} />
+              <LocateButton onLocate={() => requestUserLocation()} />
             </GoogleMap>
           </APIProvider>
         ) : (
