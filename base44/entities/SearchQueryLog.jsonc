@@ -18,6 +18,10 @@
     "language": {
       "type": "string",
       "description": "\uac80\uc0c9 \ub2f9\uc2dc \uc0ac\uc6a9\uc790 \uc5b8\uc5b4"
+    },
+    "migrated_from": {
+      "type": "string",
+      "description": "\uac1c\uc778\uc815\ubcf4 \uc815\ub9ac \uc2dc \uc775\uba85 \uc0ac\ubcf8\uc758 \uc6d0\ubcf8 \uc2dd\ubcc4 \ud574\uc2dc(\uc911\ubcf5 \uc0ac\ubcf8 \ubc29\uc9c0\uc6a9, \uac1c\uc778\uc815\ubcf4 \uc544\ub2d8)"
     }
   },
   "required": [

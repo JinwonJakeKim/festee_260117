@@ -45,8 +45,8 @@ export default function AdminAccountDeletion() {
       </div>
 
       <p className="text-gray-500 text-xs leading-relaxed">
-        순서: ① 점검(dry-run) → ② 서비스 데이터 삭제 → ③ 대시보드 App Users에서 해당 사용자 Remove(영구 삭제) → ④ 완료 처리.
-        로그인 계정은 앱 코드에서 삭제할 수 없습니다.
+        순서: ① 점검(dry-run)과 파일 URL 확보 → ② 서비스 데이터 삭제 → ③ 대시보드 App Users에서 해당 사용자 Remove → ④ 서버가 계정 부재를 확인한 뒤 완료 처리 → ⑤ 완료 안내 이메일 직접 발송 후 기록.
+        업로드 파일은 레코드를 삭제해도 남으므로 고객지원에 삭제를 요청해야 합니다.
       </p>
 
       <DeletionNoteSetting />

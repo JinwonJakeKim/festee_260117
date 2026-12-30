@@ -14,13 +14,15 @@ Deno.serve(async (req) => {
 
     const open = async () => {
       const rows = await sr.AccountDeletionRequest.filter({ user_email: user.email }, '-created_date', 5);
-      return rows.find((r) => r.status === 'requested' || r.status === 'data_deleted') || null;
+      return rows.find((r) => ['requested', 'processing', 'data_deleted'].includes(r.status)) || null;
     };
 
-    // 운영자가 설정한 처리 기간 안내(없으면 null). 임의로 확정하지 않는다.
+    // 처리 목표 기간(일): SiteSetting 'deletion_target_days' (기본 7일, 운영자가 관리자 화면에서 변경). 목표이며 보장이 아니다.
     const getProcessingNote = async () => {
-      const rows = await sr.SiteSetting.filter({ key: 'deletion_processing_note' }, '-created_date', 1);
-      return rows[0]?.value || null;
+      const rows = await sr.SiteSetting.filter({ key: 'deletion_target_days' }, '-created_date', 1);
+      const days = parseInt(rows[0]?.value, 10);
+      const n = Number.isFinite(days) && days > 0 && days <= 90 ? days : 7;
+      return `요청일로부터 ${n}일 이내 처리를 목표로 합니다. (사정에 따라 지연될 수 있습니다.)`;
     };
 
     if (action === 'status') {
@@ -71,7 +73,11 @@ Deno.serve(async (req) => {
         return Response.json({ error: '이미 데이터 삭제가 진행되어 철회할 수 없습니다.' }, { status: 409 });
       }
       const now = new Date().toISOString();
-      await sr.AccountDeletionRequest.update(current.id, { status: 'cancelled', cancelled_at: now });
+      // 조건부 갱신: 운영자가 동시에 삭제를 시작(processing)했다면 철회는 실패한다.
+      const r = await sr.AccountDeletionRequest.updateMany({ id: current.id, status: 'requested' }, { $set: { status: 'cancelled', cancelled_at: now } });
+      if ((r?.updated ?? 0) !== 1) {
+        return Response.json({ error: '이미 데이터 삭제가 진행되어 철회할 수 없습니다.' }, { status: 409 });
+      }
       await base44.auth.updateMe({ account_status: 'active', account_status_updated_at: now });
       return Response.json({ success: true, status: 'cancelled' });
     }

@@ -14,6 +14,7 @@
       "type": "string",
       "enum": [
         "requested",
+        "processing",
         "data_deleted",
         "completed",
         "cancelled",
@@ -21,13 +22,14 @@
       ],
       "enumColors": [
         "yellow",
+        "purple",
         "blue",
         "green",
         "gray",
         "red"
       ],
       "default": "requested",
-      "description": "requested(\uc694\uccad \uc811\uc218) \u2192 data_deleted(\uc11c\ube44\uc2a4 \ub370\uc774\ud130 \uc0ad\uc81c \uc644\ub8cc, \ub85c\uadf8\uc778 \uacc4\uc815 \uc81c\uac70 \ub300\uae30) \u2192 completed(\uacc4\uc815 \uc81c\uac70\uae4c\uc9c0 \uc644\ub8cc). \uc0ac\uc6a9\uc790\uac00 \ucca0\ud68c\ud558\uba74 cancelled, \uc6b4\uc601\uc790\uac00 \uac70\uc808\ud558\uba74 rejected"
+      "description": "requested(\uc694\uccad \uc811\uc218) \u2192 processing(\uc6b4\uc601\uc790 \uc0ad\uc81c \uc2e4\ud589 \uc911, \ucca0\ud68c/\uc911\ubcf5 \uc2e4\ud589 \ubd88\uac00) \u2192 data_deleted(\uc11c\ube44\uc2a4 \ub370\uc774\ud130 \uc0ad\uc81c \uc644\ub8cc, \ub85c\uadf8\uc778 \uacc4\uc815 \uc81c\uac70 \ub300\uae30) \u2192 completed(\uacc4\uc815 \uc81c\uac70 \ud655\uc778\uae4c\uc9c0 \uc644\ub8cc). \uc0ac\uc6a9\uc790\uac00 \ucca0\ud68c\ud558\uba74 cancelled, \uc6b4\uc601\uc790\uac00 \uac70\uc808\ud558\uba74 rejected (completed/data_deleted \uc774\ud6c4\uc5d0\ub294 \ubd88\uac00)"
     },
     "requested_at": {
       "type": "string",
@@ -64,6 +66,36 @@
     "processed_by": {
       "type": "string",
       "description": "\ucc98\ub9ac\ud55c \uc6b4\uc601\uc790 \uc774\uba54\uc77c"
+    },
+    "auth_verification": {
+      "type": "string",
+      "enum": [
+        "server",
+        "manual"
+      ],
+      "description": "\ub85c\uadf8\uc778 \uacc4\uc815 \uc81c\uac70 \ud655\uc778 \ubc29\uc2dd: server(\uc11c\ubc84\uac00 \uacc4\uc815 \ubd80\uc7ac\ub97c \ud655\uc778), manual(\uc6b4\uc601\uc790 \uc218\ub3d9 \ud655\uc778, \uc0ac\uc720 \uae30\ub85d)"
+    },
+    "auth_verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub85c\uadf8\uc778 \uacc4\uc815 \uc81c\uac70 \ud655\uc778 \uc77c\uc2dc"
+    },
+    "auth_verified_by": {
+      "type": "string",
+      "description": "\uacc4\uc815 \uc81c\uac70\ub97c \ud655\uc778\ud55c \uc6b4\uc601\uc790 \uc774\uba54\uc77c"
+    },
+    "manual_verification_note": {
+      "type": "string",
+      "description": "\uc218\ub3d9 \ud655\uc778 \uc2dc \uc6b4\uc601\uc790\uac00 \ub0a8\uae34 \uc0ac\uc720 (\uac1c\uc778\uc815\ubcf4 \uc785\ub825 \uae08\uc9c0)"
+    },
+    "completion_email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc6b4\uc601\uc790\uac00 \ucd5c\uc885 \uc644\ub8cc \uc548\ub0b4\ub97c \uc9c1\uc811 \ubc1c\uc1a1\ud588\ub2e4\uace0 \uae30\ub85d\ud55c \uc77c\uc2dc (\uc2e4\uc81c \ubc1c\uc1a1 \ud655\uc778\uc740 \uc6b4\uc601\uc790 \ucc45\uc784)"
+    },
+    "completion_email_sent_by": {
+      "type": "string",
+      "description": "\uc644\ub8cc \uc548\ub0b4 \ubc1c\uc1a1\uc744 \uae30\ub85d\ud55c \uc6b4\uc601\uc790 \uc774\uba54\uc77c"
     }
   },
   "required": [
