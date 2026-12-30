@@ -20,6 +20,13 @@ async function hashString(str) {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
 
+// 이메일/전화번호 형태의 개인정보는 외부 AI에 전달하기 전에 가린다.
+function redactPii(text) {
+  return String(text || '')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[이메일]')
+    .replace(/\+?\d[\d\s\-().]{8,}\d/g, '[전화번호]');
+}
+
 function isTimeSensitive(question) {
   const timeKeywords = ['오늘', '내일', '이번주', '이번달', '이번 주', '이번 달', '지금', '현재'];
   return timeKeywords.some(kw => question.includes(kw));
@@ -28,7 +35,19 @@ function isTimeSensitive(question) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { question, festivals = [], conversationHistory = [], userLanguage = 'ko', userLocation = null, likedFestivalIds = [] } = await req.json();
+    const body = await req.json();
+    const { festivals = [], userLanguage = 'ko' } = body;
+    // AI 서비스 전송 동의(consent)가 확인된 요청에서만 사용자 취향(좋아요 목록)을 반영한다.
+    const consent = body.consent === true;
+    const rawQuestion = typeof body.question === 'string' ? body.question : '';
+    const question = redactPii(rawQuestion);
+    const piiRedacted = question !== rawQuestion;
+    const conversationHistory = Array.isArray(body.conversationHistory)
+      ? body.conversationHistory.map(m => ({ role: m.role, content: redactPii(m.content) }))
+      : [];
+    // 사용자의 위치는 AI에 전달하지 않는다.
+    const userLocation = null;
+    const likedFestivalIds = consent && Array.isArray(body.likedFestivalIds) ? body.likedFestivalIds : [];
 
     if (!question) {
       return Response.json({ error: 'question is required' }, { status: 400 });
@@ -66,7 +85,8 @@ Deno.serve(async (req) => {
     const questionHash = await hashString(normalized);
     const isConversational = conversationHistory.length > 2;
     const timeSensitive = isTimeSensitive(question);
-    const shouldCache = !isConversational && !timeSensitive;
+    // 개인화(좋아요 반영) 답변이거나 개인정보가 포함된 질문은 다른 사용자에게 공유되는 캐시를 사용하지 않는다.
+    const shouldCache = !isConversational && !timeSensitive && !piiRedacted && likedFestivalIds.length === 0;
 
     if (shouldCache) {
       const cached = await base44.asServiceRole.entities.ChatCache.filter({ question_hash: questionHash });

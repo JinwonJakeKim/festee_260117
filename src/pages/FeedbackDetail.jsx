@@ -46,6 +46,18 @@ export default function FeedbackDetail() {
     enabled: !!feedbackId,
   });
 
+  // 스크린샷은 작성자/관리자만 열람 가능 (서버에서 권한 확인 후 서명 URL 발급)
+  const { data: screenshotUrl } = useQuery({
+    queryKey: ['feedbackScreenshot', feedbackId],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getFeedbackScreenshotUrl', { feedback_id: feedbackId });
+      return res.data?.url || null;
+    },
+    enabled: !!feedback?.screenshot_url && !!user,
+    retry: false,
+    staleTime: 4 * 60 * 1000,
+  });
+
   const { data: comments } = useQuery({
     queryKey: ['feedbackComments', feedbackId],
     queryFn: () => base44.entities.FeedbackComment.filter({ feedback_id: feedbackId }, '-created_date'),
@@ -171,9 +183,9 @@ export default function FeedbackDetail() {
           <p className="text-gray-300 leading-relaxed mb-6 whitespace-pre-wrap">{feedback.content}</p>
 
           {/* Screenshot */}
-          {feedback.screenshot_url && (
+          {screenshotUrl && (
             <img
-              src={feedback.screenshot_url}
+              src={screenshotUrl}
               alt="Screenshot"
               className="w-full rounded-lg mb-6"
             />

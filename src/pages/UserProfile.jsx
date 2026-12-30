@@ -110,7 +110,11 @@ export default function UserProfile() {
 
   const { data: userCatches } = useQuery({
     queryKey: ['userCatches', profileUserEmail],
-    queryFn: () => base44.entities.Catch.filter({ user_email: profileUserEmail }),
+    queryFn: async () => {
+      // 이메일·GPS 좌표가 제외된 공개용 캐치 목록
+      const res = await base44.functions.invoke('getPublicCatches', { email: profileUserEmail });
+      return res.data?.catches || [];
+    },
     enabled: !!profileUserEmail,
     initialData: [],
   });

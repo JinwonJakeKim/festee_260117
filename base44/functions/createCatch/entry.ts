@@ -12,6 +12,8 @@ function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number)
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// 사용자 GPS 좌표(latitude/longitude)는 500m 거리 검증에만 사용하며,
+// Catch 레코드·로그·응답 어디에도 저장하거나 출력하지 않는다.
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -48,15 +50,13 @@ Deno.serve(async (req) => {
       ? festival_name.trim().slice(0, 200)
       : (festival.name_ko || festival.name_en || festival.name_original || '');
 
+    // 최소 정보만 저장: 사용자 식별자, 축제 ID/이름, 축제 대표 이미지, 축제 도시(축제 좌표 기반). 인증 시각은 created_date.
     const record = await base44.entities.Catch.create({
       festival_id,
       festival_name: name,
       user_email: user.email,
-      user_name: user.nickname || user.full_name,
       image_url: festival.thumbnail_url,
-      location: `${festival.city}, ${festival.country}`,
-      latitude,
-      longitude
+      location: `${festival.city}, ${festival.country}`
     });
 
     await base44.asServiceRole.entities.Festival.update(festival_id, {
@@ -65,6 +65,6 @@ Deno.serve(async (req) => {
 
     return Response.json({ success: true, id: record.id });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error?.message || 'Unknown error' }, { status: 500 });
   }
 });

@@ -233,31 +233,18 @@ export default function Search() {
   const { data: trendingKeywords = [] } = useQuery({
     queryKey: ['trendingSearchKeywords'],
     queryFn: async () => {
-      const logs = await base44.entities.SearchQueryLog.list('-searched_at', 500);
-      const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
-      const counts = logs
-        .filter(log => log.query && new Date(log.searched_at || log.created_date).getTime() >= oneDayAgo)
-        .reduce((acc, log) => {
-          const keyword = log.query.trim();
-          if (keyword.length < 2) return acc;
-          acc[keyword] = (acc[keyword] || 0) + 1;
-          return acc;
-        }, {});
-
-      return Object.entries(counts)
-        .map(([keyword, count]) => ({ keyword, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 5);
+      // 서버에서 집계된 인기 검색어(검색어/횟수만)를 받아온다.
+      const res = await base44.functions.invoke('getTrendingSearches', {});
+      return res.data?.trending || [];
     },
     initialData: [],
     refetchInterval: 1000 * 60,
   });
 
   const logSearchMutation = useMutation({
-    mutationFn: (query) => base44.entities.SearchQueryLog.create({
+    // 사용자 이메일 없이 검색어만 저장
+    mutationFn: (query) => base44.functions.invoke('logSearchQuery', {
       query: query.trim(),
-      user_email: user?.email || '',
-      searched_at: new Date().toISOString(),
       language: user?.language || 'ko',
     }),
     onSuccess: () => {

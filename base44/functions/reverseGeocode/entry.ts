@@ -169,7 +169,8 @@ export default async function(req) {
       }, { status: 400 });
     }
   } catch (error) {
-    console.error('[ReverseGeocode] Error:', error);
+    // 좌표가 포함될 수 있는 요청 정보는 로그에 남기지 않고 메시지만 기록
+    console.error('[ReverseGeocode] Error:', error?.message);
     return Response.json({
       success: false,
       error: error.message || 'Unknown error occurred',

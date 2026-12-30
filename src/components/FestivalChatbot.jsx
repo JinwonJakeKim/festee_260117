@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 import { base44 } from "@/api/base44Client";
+import useAiConsent from "@/hooks/useAiConsent";
+import AiConsentDialog from "@/components/ai/AiConsentDialog";
 
 const getFestivalName = (festival) =>
   festival.name_ko || festival.name_en || festival.name_original || festival.name || "이 축제";
@@ -39,6 +41,9 @@ export default function FestivalChatbot({ festival }) {
   const [isLoading, setIsLoading] = useState(false);
   const [usageInfo, setUsageInfo] = useState(null);
   const messagesEndRef = useRef(null);
+  const { consented, agree } = useAiConsent();
+  const [showConsent, setShowConsent] = useState(false);
+  const [pendingText, setPendingText] = useState(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -59,9 +64,16 @@ export default function FestivalChatbot({ festival }) {
     return () => { document.body.style.overflow = ""; };
   }, [isOpen]);
 
-  const handleSend = async (text) => {
+  const handleSend = async (text, consentJustGiven = false) => {
     const userMessage = (text || input).trim();
     if (!userMessage || isLoading) return;
+
+    // 최초 전송 전 외부 AI 서비스 전송 동의 확인
+    if (!consented && !consentJustGiven) {
+      setPendingText(userMessage);
+      setShowConsent(true);
+      return;
+    }
 
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
@@ -113,6 +125,19 @@ export default function FestivalChatbot({ festival }) {
     }
   };
 
+  const handleAgree = () => {
+    agree();
+    setShowConsent(false);
+    const text = pendingText;
+    setPendingText(null);
+    if (text) handleSend(text, true);
+  };
+
+  const handleDecline = () => {
+    setShowConsent(false);
+    setPendingText(null);
+  };
+
   const handleKeyPress = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -154,6 +179,7 @@ export default function FestivalChatbot({ festival }) {
             className="fixed bottom-20 right-4 z-50 w-[calc(100%-2rem)] max-w-md bg-gray-950 rounded-2xl shadow-2xl border border-gray-800 flex flex-col"
             style={{ height: "560px", maxHeight: "calc(100vh - 160px)" }}
           >
+            {showConsent && <AiConsentDialog onAgree={handleAgree} onDecline={handleDecline} />}
             {/* 헤더 */}
             <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-gradient-to-r from-cyan-500/10 to-purple-500/10 rounded-t-2xl">
               <div className="flex items-center gap-2">

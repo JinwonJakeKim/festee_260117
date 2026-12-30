@@ -10,6 +10,8 @@ import { createPageUrl } from "@/utils";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { useLanguage } from "@/lib/useLanguage";
+import useAiConsent from "@/hooks/useAiConsent";
+import AiConsentDialog from "@/components/ai/AiConsentDialog";
 
 const safeFormatDate = (dateString, formatString) => {
   if (!dateString) return '날짜 미정';
@@ -75,6 +77,9 @@ export default function HomeChatbot({ festivals = [] }) {
   const [isLoading, setIsLoading] = useState(false);
   const [usageInfo, setUsageInfo] = useState(null);
   const messagesEndRef = useRef(null);
+  const { consented, agree } = useAiConsent();
+  const [showConsent, setShowConsent] = useState(false);
+  const [pendingText, setPendingText] = useState(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -95,9 +100,16 @@ export default function HomeChatbot({ festivals = [] }) {
     } catch {}
   }, [messages]);
 
-  const handleSend = async (text) => {
+  const handleSend = async (text, consentJustGiven = false) => {
     const userMessage = (text || input).trim();
     if (!userMessage || isLoading) return;
+
+    // 최초 전송 전 외부 AI 서비스 전송 동의 확인
+    if (!consented && !consentJustGiven) {
+      setPendingText(userMessage);
+      setShowConsent(true);
+      return;
+    }
 
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
@@ -139,6 +151,7 @@ export default function HomeChatbot({ festivals = [] }) {
         })),
         userLanguage: language,
         likedFestivalIds,
+        consent: true,
       });
 
       const data = response.data;
@@ -177,6 +190,19 @@ export default function HomeChatbot({ festivals = [] }) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleAgree = () => {
+    agree();
+    setShowConsent(false);
+    const text = pendingText;
+    setPendingText(null);
+    if (text) handleSend(text, true);
+  };
+
+  const handleDecline = () => {
+    setShowConsent(false);
+    setPendingText(null);
   };
 
   const handleKeyPress = (e) => {
@@ -220,6 +246,7 @@ export default function HomeChatbot({ festivals = [] }) {
             className="fixed bottom-20 right-4 z-50 w-[calc(100%-2rem)] max-w-md bg-gray-950 rounded-2xl shadow-2xl border border-gray-800 flex flex-col"
             style={{ height: "560px", maxHeight: "calc(100vh - 160px)" }}
           >
+            {showConsent && <AiConsentDialog onAgree={handleAgree} onDecline={handleDecline} />}
             {/* 헤더 */}
             <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-gradient-to-r from-cyan-500/10 to-purple-500/10 rounded-t-2xl">
               <div className="flex items-center gap-2">

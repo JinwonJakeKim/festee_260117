@@ -7,7 +7,14 @@ Deno.serve(async (req) => {
     // 인증 확인 (선택사항 - 로그인 없이도 사용 가능)
     const user = await base44.auth.me().catch(() => null);
     
-    const { question, festivalData } = await req.json();
+    const body = await req.json();
+    const { festivalData } = body;
+    // 이메일/전화번호 형태의 개인정보는 외부 AI에 전달하기 전에 가린다.
+    const question = typeof body.question === 'string'
+      ? body.question
+          .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[이메일]')
+          .replace(/\+?\d[\d\s\-().]{8,}\d/g, '[전화번호]')
+      : body.question;
     
     if (!question || !festivalData) {
       return Response.json({ error: 'question과 festivalData가 필요합니다' }, { status: 400 });

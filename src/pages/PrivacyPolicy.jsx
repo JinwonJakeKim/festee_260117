@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Shield, User, MapPin, MessageCircle, Heart, Search, Bell, Trash2, Mail, Camera } from "lucide-react";
+import { ArrowLeft, Shield, User, MapPin, MessageCircle, Heart, Search, Bell, Trash2, Mail, Camera, Sparkles } from "lucide-react";
 
 const Section = ({ icon: SectionIcon, iconColor, title, children }) => (
   <div className="mb-8">
@@ -51,102 +51,106 @@ export default function PrivacyPolicy() {
           <p className="text-gray-400 text-sm leading-relaxed">
             Festee(이하 "서비스")는 사용자의 개인정보를 중요하게 생각합니다. 본 방침은 서비스 이용 과정에서 수집되는 정보와 그 처리 방법을 안내합니다.
           </p>
-          <p className="text-gray-500 text-xs mt-3">시행일: 2025년 1월 1일 · 최종 수정: 2026년 4월 28일</p>
+          <p className="text-gray-500 text-xs mt-3">시행일: 2025년 1월 1일 · 최종 수정: 2026년 12월 30일</p>
         </div>
 
         {/* 1. 수집하는 정보 */}
         <Section icon={User} iconColor="text-cyan-400" title="1. 수집하는 개인정보">
           <p className="text-gray-500 text-xs mb-2">서비스 이용 시 다음 정보가 수집될 수 있습니다.</p>
-          <Item><strong className="text-gray-300">계정 정보</strong>: 이메일 주소, 이름 (가입 시 제공)</Item>
-          <Item><strong className="text-gray-300">활동 정보</strong>: 축제 좋아요, 캐치(방문 인증), 댓글, 커뮤니티 게시글, 팔로우 관계</Item>
-          <Item><strong className="text-gray-300">검색 기록</strong>: 검색어 및 검색 시간 (서비스 개선 목적)</Item>
-          <Item><strong className="text-gray-300">위치 정보</strong>: 캐치 기능 이용 시 사용자의 현재 위치 (GPS). 기기 권한 허용 시에만 수집되며 서버에 저장되지 않습니다.</Item>
-          <Item><strong className="text-gray-300">기기 정보</strong>: 피드백 제출 시 기기 유형 정보 (선택)</Item>
-          <Item><strong className="text-gray-300">서비스 이용 기록</strong>: 앱 내 활동 로그 (오류 분석 및 서비스 품질 개선 목적)</Item>
+          <Item><strong className="text-gray-300">계정 정보</strong>: 이메일 주소, 이름 (Base44 플랫폼 로그인 시 제공), 닉네임·프로필 사진·자기소개·SNS 링크 (직접 입력한 경우)</Item>
+          <Item><strong className="text-gray-300">활동 정보</strong>: 축제 좋아요, 캐치(방문 인증) 기록, 댓글, 커뮤니티 게시글과 첨부 이미지, 팔로우 관계, 알림</Item>
+          <Item><strong className="text-gray-300">메시지(DM)</strong>: 사용자 간 1:1 메시지 내용과 송·수신자 정보</Item>
+          <Item><strong className="text-gray-300">검색 기록</strong>: 인기 검색어 집계를 위해 검색어와 검색 시간, 언어만 저장하며 이메일 등 사용자 식별정보와 연결하지 않습니다. 최근 검색어 목록은 사용자의 기기에만 저장됩니다.</Item>
+          <Item><strong className="text-gray-300">위치 정보</strong>: 캐치 기능 이용 시 현재 위치(GPS). 아래 "3. 위치 정보 처리"를 참고하세요.</Item>
+          <Item><strong className="text-gray-300">고객 문의·피드백</strong>: 제목, 내용, 카테고리, 첨부 스크린샷(선택), 작성자 이메일·이름, 기기 유형 정보(브라우저/기기 식별 문자열)</Item>
+          <Item><strong className="text-gray-300">AI 챗봇 이용 정보</strong>: 일일 이용 횟수(계정 기준), 질문 내용(아래 "AI 챗봇" 참고)</Item>
+          <Item><strong className="text-gray-300">서비스 이용 통계</strong>: 축제 상세 조회, 캐치 등 이용 이벤트가 Base44 플랫폼 분석 기능을 통해 수집될 수 있습니다. 수집 범위와 보관은 Base44의 정책을 따릅니다.</Item>
         </Section>
 
         {/* 2. 이용 목적 */}
         <Section icon={Shield} iconColor="text-green-400" title="2. 개인정보 이용 목적">
-          <Item>Festee 서비스 제공 및 운영 (축제 추천, 커뮤니티, 메시지 등)</Item>
-          <Item>개인화된 축제 추천 및 관심 콘텐츠 제공</Item>
+          <Item>Festee 서비스 제공 및 운영 (축제 정보, 커뮤니티, 메시지 등)</Item>
           <Item>캐치(방문 인증) 기능의 위치 기반 유효성 검증</Item>
-          <Item>서비스 개선, 신규 기능 개발 및 품질 향상</Item>
+          <Item>인기 검색어 등 서비스 통계 제공 및 서비스 개선</Item>
           <Item>사용자 문의 및 피드백 처리</Item>
           <Item>서비스 이용약관 위반 등 부정 이용 방지</Item>
         </Section>
 
         {/* 3. 위치 정보 */}
         <Section icon={MapPin} iconColor="text-pink-400" title="3. 위치 정보 처리">
-          <p>위치 정보는 아래 목적으로만 사용됩니다.</p>
-          <Item>캐치 기능: 사용자가 축제 현장 500m 이내에 있는지 확인하기 위해 일시적으로 사용됩니다. 위치 데이터는 서버에 저장되지 않습니다.</Item>
-          <Item>지도 페이지: 현재 위치를 지도 중심으로 설정하기 위해 기기 내에서만 처리됩니다.</Item>
-          <Item>위치 권한은 언제든지 기기 설정에서 철회할 수 있으며, 권한 없이도 대부분의 서비스를 이용할 수 있습니다.</Item>
+          <p>위치 정보는 기기 권한을 허용한 경우에만 사용되며, 아래 목적으로만 사용됩니다.</p>
+          <Item>캐치 기능: 사용자가 축제 현장 500m 이내에 있는지 서버에서 확인하기 위해 현재 좌표가 서버로 전송됩니다. 이 좌표는 거리 검증에만 사용되며 캐치 기록에 저장하지 않습니다. 캐치 기록에는 사용자 식별자, 축제 정보, 인증 시각만 남습니다.</Item>
+          <Item>캐치 화면에서 현재 위치의 주소를 표시하기 위해 좌표가 지도 서비스(Google Geocoding)로 전달될 수 있습니다.</Item>
+          <Item>지도·주변 축제: 현재 위치를 지도 중심 설정과 거리 계산에 사용하며 서버에 저장하지 않습니다.</Item>
+          <Item>이 변경 이전에 인증된 일부 캐치 기록에는 인증 당시 좌표가 남아 있을 수 있으며, 해당 기록은 본인과 관리자만 조회할 수 있습니다.</Item>
+          <Item>위치 권한은 언제든지 기기 설정에서 철회할 수 있으며, 권한 없이도 캐치를 제외한 대부분의 서비스를 이용할 수 있습니다.</Item>
         </Section>
 
-        {/* 4. 카메라 */}
-        <Section icon={Camera} iconColor="text-yellow-400" title="4. 카메라 사용">
-          <p>카메라 권한은 아래 목적으로만 사용됩니다.</p>
-          <Item><strong className="text-gray-300">캐치(방문 인증) 기능</strong>: 사용자가 축제 현장에서 사진을 촬영하여 방문을 인증할 때 카메라가 사용됩니다.</Item>
-          <Item><strong className="text-gray-300">프로필 사진 등록</strong>: 사용자가 직접 카메라로 촬영하여 프로필 이미지를 설정할 때 사용됩니다.</Item>
-          <Item>촬영된 사진 중 사용자가 직접 업로드한 이미지는 Festee 서버에 저장되며, 업로드하지 않은 사진은 앱 외부로 전송되지 않습니다.</Item>
-          <Item>카메라 권한은 언제든지 기기 설정에서 철회할 수 있으며, 권한 없이도 기존에 저장된 이미지를 사용하거나 다른 기능을 이용할 수 있습니다.</Item>
+        {/* 4. 카메라/사진 */}
+        <Section icon={Camera} iconColor="text-yellow-400" title="4. 사진 및 카메라 사용">
+          <p>사진은 사용자가 직접 선택하거나 촬영해 올리는 경우에만 사용됩니다.</p>
+          <Item><strong className="text-gray-300">프로필·게시글 이미지</strong>: 업로드한 이미지는 다른 사용자에게 보이는 공개 콘텐츠로 Festee 서버에 저장됩니다.</Item>
+          <Item><strong className="text-gray-300">피드백 스크린샷</strong>: 비공개로 저장되며 작성자 본인과 관리자만 볼 수 있습니다.</Item>
+          <Item>업로드하지 않은 사진은 앱 외부로 전송되지 않습니다. 권한은 언제든지 기기 설정에서 철회할 수 있습니다.</Item>
+        </Section>
+
+        {/* 5. AI 챗봇 */}
+        <Section icon={Sparkles} iconColor="text-cyan-400" title="5. AI 챗봇">
+          <Item>AI 챗봇을 처음 사용하기 전에 외부 AI 서비스 전송에 대한 동의를 받습니다. 동의하지 않아도 AI 챗봇을 제외한 모든 기능을 이용할 수 있습니다.</Item>
+          <Item>동의 후 입력한 질문과 최근 대화 내용, 축제 정보가 답변 생성을 위해 외부 AI 서비스(Base44 플랫폼이 제공하는 AI 연동)로 전송됩니다. 로그인 사용자는 맞춤 추천을 위해 좋아요한 축제 정보가 함께 사용될 수 있습니다.</Item>
+          <Item>이메일, 계정 ID, 위치 정보는 AI 서비스로 전송하지 않습니다. 질문에 포함된 이메일·전화번호 형태의 문자열은 전송 전에 가립니다. 그 외 개인정보는 질문에 입력하지 마세요.</Item>
+          <Item>일부 일반 질문의 답변은 24시간 동안 다른 사용자에게도 재사용되도록 저장될 수 있으며, 개인정보가 포함되었거나 개인화된 답변은 저장하지 않습니다.</Item>
+          <Item>채팅 내용은 사용자의 기기에 저장됩니다. 일일 이용 횟수는 계정 기준으로 서버에 기록됩니다.</Item>
         </Section>
 
         {/* 6. 정보 공유 */}
-        <Section icon={MessageCircle} iconColor="text-purple-400" title="5. 개인정보 제3자 제공">
+        <Section icon={MessageCircle} iconColor="text-purple-400" title="6. 개인정보 제3자 제공 및 외부 서비스">
           <p>Festee는 원칙적으로 사용자의 개인정보를 외부에 제공하지 않습니다. 다만, 다음의 경우는 예외입니다.</p>
           <Item>사용자가 직접 동의한 경우</Item>
           <Item>법령에 의거하거나 수사기관의 적법한 요청이 있는 경우</Item>
           <p className="mt-2">서비스 운영을 위해 아래 외부 서비스를 활용합니다.</p>
-          <Item><strong className="text-gray-300">Google API</strong>: 지도, 번역, 유튜브 영상 제공 (Google 개인정보처리방침: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline">https://policies.google.com/privacy</a>)</Item>
-          <Item><strong className="text-gray-300">Base44 플랫폼</strong>: 데이터 저장 및 인증 (서비스 제공자)</Item>
+          <Item><strong className="text-gray-300">Google 서비스</strong>: 지도(Google Maps), 주소 변환(Geocoding), 번역, YouTube 영상 재생. 지도·영상 표시 과정에서 Google이 자체적으로 기기·접속 정보를 수집할 수 있습니다. (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline">Google 개인정보처리방침</a>)</Item>
+          <Item><strong className="text-gray-300">Base44 플랫폼</strong>: 로그인, 데이터 저장, 이용 통계, AI 연동 (서비스 제공자)</Item>
+          <Item><strong className="text-gray-300">AI 서비스</strong>: 위 "AI 챗봇" 항목 참고</Item>
         </Section>
 
-        {/* 5. 보존 기간 */}
-        <Section icon={Trash2} iconColor="text-orange-400" title="6. 개인정보 보존 및 삭제">
+        {/* 7. 보존 및 삭제 */}
+        <Section icon={Trash2} iconColor="text-orange-400" title="7. 개인정보 보존 및 삭제">
           <Item>계정 및 활동 정보는 서비스 이용 기간 동안 보존됩니다.</Item>
-          <Item>계정 삭제(탈퇴) 시 관련 개인정보는 즉시 삭제 처리됩니다.</Item>
-          <Item>검색 기록은 서비스 통계 개선을 위해 익명화 후 최대 1년간 보존될 수 있습니다.</Item>
+          <Item>설정 → 계정 관리에서 계정 삭제를 요청하면 계정이 삭제 상태로 전환되어 서비스 이용이 중단됩니다.</Item>
+          <Item>게시글, 댓글, 메시지, 캐치 기록, 피드백 등 개별 데이터의 삭제를 원하시면 설정 → 피드백 보내기로 요청해 주세요.</Item>
+          <Item>검색어 로그는 사용자와 연결되지 않은 상태로 인기 검색어 집계에 사용됩니다.</Item>
           <Item>법령에서 일정 기간 보존을 요구하는 경우 해당 기간 동안 별도 보존됩니다.</Item>
         </Section>
 
-        {/* 6. 사용자 권리 */}
-        <Section icon={Heart} iconColor="text-pink-500" title="7. 사용자의 권리">
+        {/* 8. 사용자 권리 */}
+        <Section icon={Heart} iconColor="text-pink-500" title="8. 사용자의 권리">
           <p>사용자는 언제든지 다음 권리를 행사할 수 있습니다.</p>
           <Item>본인의 개인정보 열람 및 수정</Item>
-          <Item>개인정보 처리 동의 철회</Item>
+          <Item>개인정보 처리 동의 철회 (AI 챗봇 동의는 이 기기의 앱 데이터를 삭제하면 초기화됩니다)</Item>
           <Item>계정 삭제 및 개인정보 삭제 요청 (설정 → 계정 관리)</Item>
-          <Item>마케팅/알림 수신 거부 (설정 → 알림 설정)</Item>
+          <Item>알림 수신 설정 변경 (설정 → 알림 설정)</Item>
         </Section>
 
-        {/* 7. 알림 */}
-        <Section icon={Bell} iconColor="text-yellow-400" title="8. 알림 및 마케팅">
+        {/* 9. 알림 */}
+        <Section icon={Bell} iconColor="text-yellow-400" title="9. 알림">
           <Item>서비스 관련 중요 알림(보안, 계정 등)은 동의와 관계없이 발송될 수 있습니다.</Item>
-          <Item>축제 알림, 팔로워 알림 등 개인화 알림은 설정 페이지에서 언제든지 끌 수 있습니다.</Item>
-          <Item>마케팅 이메일은 별도 동의 시에만 발송됩니다.</Item>
+          <Item>축제 알림, 팔로워 알림 등 개인화 알림은 설정 페이지에서 끌 수 있습니다.</Item>
         </Section>
 
-        {/* 8. 검색 기록 */}
-        <Section icon={Search} iconColor="text-blue-400" title="9. 검색 기록">
-          <Item>검색어는 서비스 트렌드 파악 및 추천 기능 개선에 활용됩니다.</Item>
-          <Item>비로그인 상태의 검색은 사용자 식별 없이 익명으로 저장됩니다.</Item>
-          <Item>개인 검색 기록은 서비스 내 삭제 기능을 통해 직접 삭제할 수 있습니다.</Item>
-        </Section>
-
-        {/* 9. YouTube 데이터 및 API 이용 */}
+        {/* 10. YouTube */}
         <Section icon={Search} iconColor="text-red-400" title="10. YouTube 데이터 및 API 이용">
           <p>Festee는 축제 관련 영상 정보를 제공하기 위해 YouTube Data API v3를 활용합니다.</p>
-          <Item><strong className="text-gray-300">표시 영상</strong>: 축제 상세 페이지에 하이라이트 영상과 Shorts 영상 URL을 표시하며, 해당 영상은 YouTube 플랫폼에서 직접 재생됩니다.</Item>
+          <Item><strong className="text-gray-300">표시 영상</strong>: 축제 상세 페이지에 하이라이트 영상과 Shorts 영상을 표시하며, 영상은 YouTube 플레이어로 재생됩니다. 재생 시 YouTube가 자체 정책에 따라 정보를 수집할 수 있습니다.</Item>
           <Item><strong className="text-gray-300">수집 정보</strong>: 검색 결과로 표시되는 영상의 제목, 채널명, 조회수, 영상 ID 등 공개 메타데이터만 활용합니다.</Item>
-          <Item><strong className="text-gray-300">사용자 데이터</strong>: Festee는 YouTube API 호출 시 사용자의 개인 식별 정보나 시청 기록을 YouTube에 전송하지 않으며, API 사용은 YouTube API 서비스 약관(https://developers.google.com/youtube/terms/api-services-terms-of-service) 및 개인정보처리방침(https://policies.google.com/privacy)을 준수합니다.</Item>
-          <Item><strong className="text-gray-300">영상 소유권</strong>: 표시되는 모든 영상의 소유권과 저작권은 원작자 및 YouTube에 귀속되며, Festee는 임베드된 영상을 링크 형태로만 제공합니다.</Item>
-          <Item>YouTube API를 통해 가져온 영상 메타데이터는 서비스 품질 향상(축제 인기도 산출 등)을 위해 보존되며, 사용자는 언제든지 동의 철회 및 열람을 요청할 수 있습니다.</Item>
+          <Item><strong className="text-gray-300">API 호출</strong>: Festee 서버의 YouTube API 호출에는 사용자의 개인 식별 정보가 포함되지 않으며, YouTube API 서비스 약관(https://developers.google.com/youtube/terms/api-services-terms-of-service) 및 Google 개인정보처리방침을 준수합니다.</Item>
+          <Item><strong className="text-gray-300">영상 소유권</strong>: 표시되는 모든 영상의 소유권과 저작권은 원작자 및 YouTube에 귀속됩니다.</Item>
         </Section>
 
-        {/* 10. 문의 */}
+        {/* 11. 문의 */}
         <Section icon={Mail} iconColor="text-cyan-400" title="11. 개인정보 관련 문의">
           <p>개인정보 처리에 관한 문의사항은 앱 내 <strong className="text-gray-300">설정 → 피드백 보내기</strong>를 통해 접수해 주세요.</p>
-          <p className="mt-2 text-gray-500">Festee는 본 방침을 변경할 경우 앱 내 공지사항을 통해 7일 전 사전 안내합니다.</p>
+          <p className="mt-2 text-gray-500">Festee는 본 방침을 변경할 경우 앱 내 공지사항을 통해 사전 안내합니다.</p>
         </Section>
 
         <div className="border-t border-gray-800 pt-6 pb-4 text-center">

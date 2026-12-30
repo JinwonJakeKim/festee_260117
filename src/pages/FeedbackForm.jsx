@@ -25,6 +25,7 @@ export default function FeedbackForm() {
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
   const [screenshot, setScreenshot] = useState(null);
+  const [screenshotPreview, setScreenshotPreview] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [isPublic, setIsPublic] = useState(true);
@@ -85,7 +86,7 @@ ${esc(feedbackData.content)}
       ${feedbackData.screenshot_url ? `
       <div style="background-color: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
         <h3 style="color: #555; margin-top: 0;">📸 첨부 스크린샷</h3>
-        <img src="${esc(feedbackData.screenshot_url)}" alt="스크린샷" style="max-width: 100%; border-radius: 5px; border: 1px solid #ddd;" />
+        <p style="color: #666;">스크린샷이 첨부되었습니다. (비공개 저장 - 관리자 페이지의 피드백 상세에서 확인)</p>
       </div>
       ` : ''}
       
@@ -127,8 +128,10 @@ ${esc(feedbackData.content)}
     if (file) {
       setIsUploading(true);
       try {
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
-        setScreenshot(file_url);
+        // 비공개 저장: 공개 URL 대신 file_uri만 저장하고, 작성자/관리자만 서명 URL로 열람
+        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+        setScreenshotPreview(URL.createObjectURL(file));
+        setScreenshot(file_uri);
       } finally {
         setIsUploading(false);
       }
@@ -296,7 +299,7 @@ ${esc(feedbackData.content)}
               {screenshot && (
                 <div className="relative">
                   <img
-                    src={screenshot}
+                    src={screenshotPreview}
                     alt="Screenshot"
                     className="w-full h-48 object-cover rounded-lg"
                   />
