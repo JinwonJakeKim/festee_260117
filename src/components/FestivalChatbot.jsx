@@ -41,7 +41,7 @@ export default function FestivalChatbot({ festival }) {
   const [isLoading, setIsLoading] = useState(false);
   const [usageInfo, setUsageInfo] = useState(null);
   const messagesEndRef = useRef(null);
-  const { consented, agree } = useAiConsent();
+  const { consented, agree, isLoggedIn } = useAiConsent();
   const [showConsent, setShowConsent] = useState(false);
   const [pendingText, setPendingText] = useState(null);
 
@@ -67,6 +67,17 @@ export default function FestivalChatbot({ festival }) {
   const handleSend = async (text, consentJustGiven = false) => {
     const userMessage = (text || input).trim();
     if (!userMessage || isLoading) return;
+
+    // 동의는 계정에 저장되므로 로그인이 필요하다
+    if (!isLoggedIn) {
+      setInput("");
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: userMessage },
+        { role: "assistant", content: "AI 질문은 로그인 후 동의하고 이용할 수 있어요.", error: true },
+      ]);
+      return;
+    }
 
     // 최초 전송 전 외부 AI 서비스 전송 동의 확인
     if (!consented && !consentJustGiven) {
@@ -125,8 +136,8 @@ export default function FestivalChatbot({ festival }) {
     }
   };
 
-  const handleAgree = () => {
-    agree();
+  const handleAgree = async () => {
+    await agree();
     setShowConsent(false);
     const text = pendingText;
     setPendingText(null);

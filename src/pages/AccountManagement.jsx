@@ -1,24 +1,38 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, AlertTriangle, UserX, UserMinus, Mail } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { manageAccountStatus } from "@/functions/manageAccountStatus";
+import DeletionStatusCard from "@/components/account/DeletionStatusCard";
+
+const DELETE_ITEMS = [
+  { text: "삭제 요청을 접수하면 서비스 이용이 즉시 중단되고 내 프로필·게시물이 다른 사용자에게 보이지 않게 됩니다.", sub: "이 시점에는 아직 삭제가 완료된 것이 아닙니다." },
+  { text: "운영자가 요청을 확인한 뒤 게시글, 댓글, 좋아요, 팔로우, 캐치, 메시지, 피드백 등 서비스 데이터를 삭제하고 로그인 계정을 제거합니다.", sub: "처리 상태는 이 화면에서 확인할 수 있고, 삭제가 모두 끝나기 전에는 '삭제 완료'로 표시되지 않습니다." },
+  { text: "신고 이력 등 일부 기록과 다른 사용자와 연관된 데이터(상대방이 받은 메시지 등)는 법적·운영상 이유로 보관되거나 익명화될 수 있습니다.", sub: "처리 기간은 운영자가 확인 후 안내합니다." },
+  { text: "접수 후에도 데이터 삭제가 시작되기 전까지는 요청을 철회할 수 있습니다.", sub: "삭제가 끝난 뒤에는 복구할 수 없고, 같은 이메일로 재가입해도 이전 데이터는 복구되지 않습니다." },
+];
 
 export default function AccountManagement() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [activeAction, setActiveAction] = useState(null); // 'deactivate' | 'delete'
   const [emailInput, setEmailInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [done, setDone] = useState(null); // 'deactivate' | 'delete'
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
+  });
+
+  const { data: deletionInfo } = useQuery({
+    queryKey: ['deletionRequestStatus'],
+    queryFn: async () => (await base44.functions.invoke('requestAccountDeletion', { action: 'status' })).data,
+    enabled: !!user,
   });
 
   const handleAction = async () => {
@@ -30,12 +44,13 @@ export default function AccountManagement() {
     setIsLoading(true);
 
     try {
-      await manageAccountStatus({ action: activeAction, email_confirm: emailInput });
-      setSuccess(true);
-      // 3초 후 로그아웃 처리
-      setTimeout(() => {
-        base44.auth.logout("/");
-      }, 3000);
+      if (activeAction === 'delete') {
+        await base44.functions.invoke('requestAccountDeletion', { action: 'request', email_confirm: emailInput });
+      } else {
+        await base44.functions.invoke('manageAccountStatus', { action: 'deactivate', email_confirm: emailInput });
+      }
+      setDone(activeAction);
+      setTimeout(() => base44.auth.logout("/"), 3000);
     } catch (e) {
       setError(e?.response?.data?.error || "오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
@@ -43,7 +58,13 @@ export default function AccountManagement() {
     }
   };
 
-  if (success) {
+  const handleCancelRequest = async () => {
+    await base44.functions.invoke('requestAccountDeletion', { action: 'cancel' });
+    queryClient.invalidateQueries({ queryKey: ['deletionRequestStatus'] });
+    queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+  };
+
+  if (done) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center px-4">
         <div className="text-center">
@@ -51,17 +72,23 @@ export default function AccountManagement() {
             <UserX className="w-10 h-10 text-green-400" />
           </div>
           <h2 className="text-white text-xl font-bold mb-2">
-            {activeAction === 'delete' ? '계정이 삭제되었습니다' : '계정이 비활성화되었습니다'}
+            {done === 'delete' ? '계정 삭제 요청이 접수되었습니다' : '계정이 비활성화되었습니다'}
           </h2>
-          <p className="text-gray-400 text-sm">잠시 후 자동으로 로그아웃됩니다...</p>
+          {done === 'delete' && (
+            <p className="text-gray-400 text-sm mb-2 leading-relaxed">
+              아직 삭제가 완료된 것은 아닙니다. 운영자가 확인 후 데이터를 삭제하고 계정을 제거합니다.
+            </p>
+          )}
+          <p className="text-gray-500 text-sm">잠시 후 자동으로 로그아웃됩니다...</p>
         </div>
       </div>
     );
   }
 
+  const openRequest = deletionInfo?.request;
+
   return (
     <div className="min-h-screen bg-black pb-20">
-      {/* Header */}
       <div className="sticky top-0 z-50 bg-black border-b border-gray-800 px-4 py-4">
         <div className="flex items-center gap-3">
           <button
@@ -75,17 +102,19 @@ export default function AccountManagement() {
       </div>
 
       <div className="px-4 py-6 space-y-6">
+        {openRequest && (
+          <DeletionStatusCard request={openRequest} note={deletionInfo?.processing_note} onCancel={handleCancelRequest} />
+        )}
 
         {!activeAction ? (
           <>
-            {/* 안내 문구 */}
             <div className="bg-gray-900 rounded-2xl p-4 border border-gray-800">
               <p className="text-gray-400 text-sm leading-relaxed">
-                계정 비활성화 또는 삭제를 선택할 수 있습니다. 진행 전에 아래 내용을 꼭 확인해주세요.
+                <strong className="text-gray-300">비활성화</strong>는 일시 중단이며 데이터가 보존됩니다.
+                <strong className="text-gray-300"> 삭제</strong>는 데이터와 계정을 지우는 절차이며, 운영자 처리가 끝나야 완료됩니다.
               </p>
             </div>
 
-            {/* 계정 비활성화 */}
             <Card className="bg-gray-900 border-gray-800 overflow-hidden">
               <div className="p-5">
                 <div className="flex items-center gap-3 mb-3">
@@ -93,23 +122,18 @@ export default function AccountManagement() {
                     <UserMinus className="w-5 h-5 text-yellow-400" />
                   </div>
                   <div>
-                    <h3 className="text-white font-bold">계정 비활성화</h3>
-                    <p className="text-gray-500 text-xs">언제든지 다시 활성화 가능</p>
+                    <h3 className="text-white font-bold">계정 비활성화 (일시 중단)</h3>
+                    <p className="text-gray-500 text-xs">데이터는 삭제되지 않습니다</p>
                   </div>
                 </div>
                 <ul className="space-y-2 mb-4">
                   {[
-                    { text: "로그인 및 모든 서비스 이용이 일시 중단됩니다.", sub: "비활성화 기간 동안 앱에 접근할 수 없습니다." },
-                    { text: "내 프로필이 다른 사용자에게 보이지 않게 됩니다.", sub: "팔로워/팔로잉 목록에서도 숨겨집니다." },
-                    { text: "작성한 게시물, 댓글, 좋아요, 캐치 데이터는 모두 보존됩니다.", sub: "계정 복구 시 모든 데이터가 그대로 유지됩니다." },
-                    { text: "다시 로그인하면 계정이 즉시 복구됩니다.", sub: "비활성화 기간에 대한 제한은 없습니다." },
-                  ].map((item, i) => (
+                    "로그아웃되며, 작성한 게시물·댓글·좋아요·캐치 데이터는 그대로 보존됩니다.",
+                    "개인정보는 삭제되지 않습니다. 삭제를 원하시면 아래 '계정 삭제'를 이용해주세요.",
+                  ].map((text, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <span className="text-yellow-400 mt-1 shrink-0">•</span>
-                      <div>
-                        <p className="text-white text-sm">{item.text}</p>
-                        <p className="text-gray-500 text-xs mt-0.5">{item.sub}</p>
-                      </div>
+                      <p className="text-white text-sm">{text}</p>
                     </li>
                   ))}
                 </ul>
@@ -122,7 +146,6 @@ export default function AccountManagement() {
               </div>
             </Card>
 
-            {/* 계정 삭제 */}
             <Card className="bg-gray-900 border-red-900/50 overflow-hidden">
               <div className="p-5">
                 <div className="flex items-center gap-3 mb-3">
@@ -130,23 +153,12 @@ export default function AccountManagement() {
                     <UserX className="w-5 h-5 text-red-400" />
                   </div>
                   <div>
-                    <h3 className="text-white font-bold">계정 삭제</h3>
-                    <p className="text-red-400 text-xs font-medium">복구 불가능 · 신중히 결정하세요</p>
+                    <h3 className="text-white font-bold">계정 삭제 요청</h3>
+                    <p className="text-red-400 text-xs font-medium">삭제 완료 후에는 복구할 수 없습니다</p>
                   </div>
                 </div>
-                <div className="bg-red-500/10 rounded-xl p-3 mb-4 flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
-                  <p className="text-red-300 text-xs leading-relaxed">
-                    계정 삭제 후에는 데이터 복구가 불가능합니다. 모든 개인 정보, 게시물, 좋아요, 팔로우 정보가 영구적으로 비활성화됩니다.
-                  </p>
-                </div>
                 <ul className="space-y-2 mb-4">
-                  {[
-                    { text: "계정이 영구적으로 비활성화되며 로그인이 불가능해집니다.", sub: "삭제 처리 후에는 관리자도 복구할 수 없습니다." },
-                    { text: "프로필, 게시물, 댓글, 좋아요, 팔로우 정보가 모두 비공개 처리됩니다.", sub: "다른 사용자에게 더 이상 노출되지 않습니다." },
-                    { text: "데이터는 내부 보관 정책에 따라 일정 기간 후 완전 삭제됩니다.", sub: "서비스 운영 및 법적 의무 이행을 위해 일부 기록은 보존될 수 있습니다." },
-                    { text: "같은 이메일로 재가입하더라도 이전 데이터는 복구되지 않습니다.", sub: "완전히 새로운 계정으로 시작하게 됩니다." },
-                  ].map((item, i) => (
+                  {DELETE_ITEMS.map((item, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <span className="text-red-400 mt-1 shrink-0">•</span>
                       <div>
@@ -157,27 +169,27 @@ export default function AccountManagement() {
                   ))}
                 </ul>
                 <button
+                  disabled={!!openRequest}
                   onClick={() => { setActiveAction('delete'); setEmailInput(""); setError(""); }}
-                  className="w-full py-3 rounded-xl border border-red-500/50 text-red-400 font-medium hover:bg-red-500/10 transition-colors"
+                  className="w-full py-3 rounded-xl border border-red-500/50 text-red-400 font-medium hover:bg-red-500/10 transition-colors disabled:opacity-40"
                 >
-                  계정 삭제
+                  {openRequest ? '삭제 요청 진행 중' : '계정 삭제 요청'}
                 </button>
               </div>
             </Card>
           </>
         ) : (
-          /* 이메일 인증 단계 */
           <div className="space-y-6">
             <div className={`rounded-2xl p-5 border ${activeAction === 'delete' ? 'bg-red-500/10 border-red-500/30' : 'bg-yellow-500/10 border-yellow-500/30'}`}>
               <div className="flex items-center gap-3 mb-2">
                 <AlertTriangle className={`w-5 h-5 ${activeAction === 'delete' ? 'text-red-400' : 'text-yellow-400'}`} />
                 <h3 className="text-white font-bold">
-                  {activeAction === 'delete' ? '계정 삭제 확인' : '계정 비활성화 확인'}
+                  {activeAction === 'delete' ? '계정 삭제 요청 확인' : '계정 비활성화 확인'}
                 </h3>
               </div>
               <p className="text-gray-400 text-sm leading-relaxed">
                 {activeAction === 'delete'
-                  ? '이 작업은 되돌릴 수 없습니다. 계속하려면 아래에 가입한 이메일 주소를 정확히 입력해주세요.'
+                  ? '요청을 접수하면 서비스 이용이 중단됩니다. 계속하려면 가입한 이메일 주소를 정확히 입력해주세요.'
                   : '계정을 비활성화하려면 아래에 가입한 이메일 주소를 정확히 입력해주세요.'}
               </p>
             </div>
@@ -209,12 +221,10 @@ export default function AccountManagement() {
                 onClick={handleAction}
                 disabled={isLoading || !emailInput.trim()}
                 className={`w-full py-3 font-bold rounded-xl ${
-                  activeAction === 'delete'
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-yellow-600 hover:bg-yellow-700 text-white'
+                  activeAction === 'delete' ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-yellow-600 hover:bg-yellow-700 text-white'
                 }`}
               >
-                {isLoading ? '처리 중...' : activeAction === 'delete' ? '계정 영구 삭제' : '계정 비활성화'}
+                {isLoading ? '처리 중...' : activeAction === 'delete' ? '삭제 요청 접수' : '계정 비활성화'}
               </Button>
 
               <button

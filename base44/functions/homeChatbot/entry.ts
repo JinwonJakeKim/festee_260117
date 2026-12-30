@@ -37,8 +37,6 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
     const { festivals = [], userLanguage = 'ko' } = body;
-    // AI 서비스 전송 동의(consent)가 확인된 요청에서만 사용자 취향(좋아요 목록)을 반영한다.
-    const consent = body.consent === true;
     const rawQuestion = typeof body.question === 'string' ? body.question : '';
     const question = redactPii(rawQuestion);
     const piiRedacted = question !== rawQuestion;
@@ -47,7 +45,7 @@ Deno.serve(async (req) => {
       : [];
     // 사용자의 위치는 AI에 전달하지 않는다.
     const userLocation = null;
-    const likedFestivalIds = consent && Array.isArray(body.likedFestivalIds) ? body.likedFestivalIds : [];
+    const likedFestivalIds = Array.isArray(body.likedFestivalIds) ? body.likedFestivalIds : [];
 
     if (!question) {
       return Response.json({ error: 'question is required' }, { status: 400 });
@@ -57,6 +55,12 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // 서버에서 AI 서비스 전송 동의 확인. 클라이언트가 보낸 값은 신뢰하지 않는다.
+    // 동의 기록이 없으면(구버전 앱 포함) 외부 LLM 호출 없이 거절한다.
+    if (!user.ai_consent_at) {
+      return Response.json({ error: 'ai_consent_required', message: 'AI 서비스 이용 동의가 필요합니다.' }, { status: 403 });
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -83,7 +87,8 @@ Deno.serve(async (req) => {
     // 캐시 확인
     const normalized = normalizeQuestion(question);
     const questionHash = await hashString(normalized);
-    const isConversational = conversationHistory.length > 2;
+    // 이전 대화가 하나라도 포함되면 맥락 의존 답변이므로 공용 캐시를 사용하지 않는다.
+    const isConversational = conversationHistory.length > 0;
     const timeSensitive = isTimeSensitive(question);
     // 개인화(좋아요 반영) 답변이거나 개인정보가 포함된 질문은 다른 사용자에게 공유되는 캐시를 사용하지 않는다.
     const shouldCache = !isConversational && !timeSensitive && !piiRedacted && likedFestivalIds.length === 0;
@@ -271,13 +276,16 @@ ${question}
     // 캐시 저장 (24시간)
     if (shouldCache && result.answer) {
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      // 만료된 캐시 실제 삭제 (기존에는 만료 후에도 남아 있었음)
+      await base44.asServiceRole.entities.ChatCache.deleteMany({ expires_at: { $lt: new Date().toISOString() } });
       const existingCaches = await base44.asServiceRole.entities.ChatCache.filter({ question_hash: questionHash });
       for (const old of existingCaches) {
         await base44.asServiceRole.entities.ChatCache.delete(old.id);
       }
       await base44.asServiceRole.entities.ChatCache.create({
         question_hash: questionHash,
-        question: question.slice(0, 500),
+        // 질문 원문은 저장하지 않는다 (해시로만 중복 판별). 필수 필드라 고정 문구를 넣는다.
+        question: '[hash-only]',
         answer: result.answer,
         recommended_festival_ids: result.recommendedFestivalIds || [],
         expires_at: expiresAt,

@@ -10,6 +10,7 @@ import LanguageSelector from "@/components/LanguageSelector";
 import CurrencySelectorModal from "@/components/CurrencySelectorModal";
 import { useCurrency } from "@/lib/CurrencyContext";
 import { useTranslation } from "@/components/useTranslation";
+import AiConsentSetting from "@/components/ai/AiConsentSetting";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -410,6 +411,8 @@ export default function Settings() {
         </div>
 
         {/* 기타 */}
+        <AiConsentSetting />
+
         <div>
           <h2 className="text-white font-bold mb-3">{t('other')}</h2>
           <Card className="bg-gray-900 border-gray-800">

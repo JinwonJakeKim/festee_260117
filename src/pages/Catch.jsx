@@ -16,7 +16,6 @@ import CatchHistoryCardStack from "@/components/CatchHistoryCardStack";
 import NearbyFestivalsSection from "@/components/NearbyFestivalsSection";
 import CatchHistoryGuestHero from "@/components/CatchHistoryGuestHero";
 import { proxyImages } from "@/functions/proxyImages";
-import { reverseGeocode } from "@/functions/reverseGeocode";
 
 export default function Catch() {
   const { language, getLocalizedContent } = useLanguage();
@@ -25,8 +24,6 @@ export default function Catch() {
   const [userLocation, setUserLocation] = useState(null);
   const [locationError, setLocationError] = useState("");
   const [isLoadingLocation, setIsLoadingLocation] = useState(true);
-  const [locationAddress, setLocationAddress] = useState("");
-  const [isLoadingAddress, setIsLoadingAddress] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const queryClient = useQueryClient();
 
@@ -106,23 +103,7 @@ export default function Catch() {
         setUserLocation({ latitude: lat, longitude: lng });
         setIsLoadingLocation(false);
 
-        // Reverse geocoding으로 주소 변환
-        setIsLoadingAddress(true);
-        setLocationAddress("");
-        try {
-          const res = await reverseGeocode({ lat, lng, language });
-          const data = res.data || res;
-          if (data.success && data.address) {
-            setLocationAddress(data.address);
-          } else {
-            setLocationAddress("");
-          }
-        } catch (err) {
-          console.error("Reverse geocoding failed:", err);
-          setLocationAddress("");
-        } finally {
-          setIsLoadingAddress(false);
-        }
+        // 사용자 GPS 좌표를 외부(Google Geocoding)로 보내지 않는다. 좌표는 화면 내 거리 계산과 서버 500m 검증에만 사용.
       },
       (error) => {
         // 고정밀도 시도에서 타임아웃/실패 시 저정밀도로 자동 재시도
@@ -150,9 +131,7 @@ export default function Catch() {
 
         setLocationError(errorMessage);
         setIsLoadingLocation(false);
-        setIsLoadingAddress(false);
-        setLocationAddress("");
-        console.error("Geolocation error:", error);
+        console.error("Geolocation error:", error?.code);
       },
       {
         enableHighAccuracy: useHighAccuracy,
@@ -412,23 +391,7 @@ export default function Catch() {
                 <CheckCircle className="w-4 h-4" />
                 {t.locationOk}
               </div>
-              {isLoadingAddress && (
-                <div className="flex items-center gap-2 text-gray-400 text-xs pl-6">
-                  <div className="animate-spin rounded-full h-3 w-3 border-t-2 border-b-2 border-cyan-400" />
-                  {t.addressLoading}
-                </div>
-              )}
-              {!isLoadingAddress && locationAddress && (
-                <div className="flex items-start gap-2 text-white text-sm pl-6">
-                  <Navigation className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                  <span className="font-medium">{locationAddress}</span>
-                </div>
-              )}
-              {!isLoadingAddress && !locationAddress && userLocation && (
-                <div className="text-gray-500 text-xs pl-6">
-                  {t.addressFallback(userLocation.latitude, userLocation.longitude)}
-                </div>
-              )}
+
             </div>
           )}
         </Card>

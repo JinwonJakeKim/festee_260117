@@ -15,6 +15,7 @@ export default function AiConsentDialog({ onAgree, onDecline }) {
           <li>전화번호·이메일 등 개인정보는 질문에 입력하지 마세요.</li>
           <li>로그인 상태에서는 좋아요한 축제 정보가 맞춤 추천에 함께 사용될 수 있습니다.</li>
           <li>이메일, 계정 ID, 위치 정보는 AI 서비스로 전송하지 않습니다.</li>
+          <li>동의는 계정에 저장되며 설정 화면에서 언제든 철회할 수 있습니다.</li>
           <li>동의하지 않아도 AI 챗봇을 제외한 Festee의 모든 기능을 이용할 수 있습니다.</li>
         </ul>
         <div className="flex gap-2">

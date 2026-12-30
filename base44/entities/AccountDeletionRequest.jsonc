@@ -1,0 +1,110 @@
+{
+  "name": "AccountDeletionRequest",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "\uc0ad\uc81c\ub97c \uc694\uccad\ud55c \uc0ac\uc6a9\uc790 \uc774\uba54\uc77c (\ubcf8\uc778/\uad00\ub9ac\uc790\ub9cc \uc870\ud68c \uac00\ub2a5)"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "\uc694\uccad \uc2dc\uc810\uc758 \uc0ac\uc6a9\uc790 ID"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "data_deleted",
+        "completed",
+        "cancelled",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "gray",
+        "red"
+      ],
+      "default": "requested",
+      "description": "requested(\uc694\uccad \uc811\uc218) \u2192 data_deleted(\uc11c\ube44\uc2a4 \ub370\uc774\ud130 \uc0ad\uc81c \uc644\ub8cc, \ub85c\uadf8\uc778 \uacc4\uc815 \uc81c\uac70 \ub300\uae30) \u2192 completed(\uacc4\uc815 \uc81c\uac70\uae4c\uc9c0 \uc644\ub8cc). \uc0ac\uc6a9\uc790\uac00 \ucca0\ud68c\ud558\uba74 cancelled, \uc6b4\uc601\uc790\uac00 \uac70\uc808\ud558\uba74 rejected"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc0ad\uc81c \uc694\uccad \uc77c\uc2dc"
+    },
+    "data_deleted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc11c\ube44\uc2a4 \ub370\uc774\ud130 \uc0ad\uc81c \uc644\ub8cc \uc77c\uc2dc"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub85c\uadf8\uc778 \uacc4\uc815\uae4c\uc9c0 \uc81c\uac70\ub418\uc5b4 \uc0ad\uc81c\uac00 \ucd5c\uc885 \uc644\ub8cc\ub41c \uc77c\uc2dc"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc0ac\uc6a9\uc790\uac00 \uc0ad\uc81c \uc694\uccad\uc744 \ucca0\ud68c\ud55c \uc77c\uc2dc"
+    },
+    "admin_note": {
+      "type": "string",
+      "description": "\uc6b4\uc601\uc790 \ucc98\ub9ac \uba54\ubaa8 (\uac1c\uc778\uc815\ubcf4 \uc785\ub825 \uae08\uc9c0)"
+    },
+    "data_summary": {
+      "type": "object",
+      "description": "\uc0ad\uc81c\ub41c \ub370\uc774\ud130 \uc885\ub958\ubcc4 \uac74\uc218 (\uac1c\uc778\uc815\ubcf4 \uc544\ub2d8)"
+    },
+    "retained_summary": {
+      "type": "object",
+      "description": "\uc0ad\uc81c\ud558\uc9c0 \uc54a\uace0 \ubcf4\uad00/\uc775\uba85\ud654\ud55c \ub370\uc774\ud130 \uc885\ub958\ubcc4 \uac74\uc218\uc640 \uc0ac\uc720"
+    },
+    "processed_by": {
+      "type": "string",
+      "description": "\ucc98\ub9ac\ud55c \uc6b4\uc601\uc790 \uc774\uba54\uc77c"
+    }
+  },
+  "required": [
+    "user_email",
+    "status",
+    "requested_at"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

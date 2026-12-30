@@ -49,6 +49,15 @@ Deno.serve(async (req) => {
       }
     }
     
+    // 외부 LLM 전송 전 서버에서 동의 확인 (위 FAQ 답변은 외부 전송이 없으므로 동의 없이 허용).
+    // 로그인하지 않았거나 동의 기록이 없으면(구버전 앱 포함) 외부로 전송하지 않고 거절한다.
+    if (!user || !user.ai_consent_at) {
+      return Response.json({
+        error: 'ai_consent_required',
+        message: 'AI 서비스 이용 동의가 필요합니다. 로그인 후 동의해주세요.',
+      }, { status: 403 });
+    }
+
     // LLM 호출 - 간결한 프롬프트
     const festivalContext = `
 축제명: ${festivalData.name}
